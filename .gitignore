@@ -1,0 +1,9 @@
+/target/
+.DS_Store
+/tarnkappe/dist/
+/tarnkappe/shots/
+/tarnkappe/receipts/
+/tarnkappe/CODEX-PROMPT.md
+*.log
+.env
+.env.*

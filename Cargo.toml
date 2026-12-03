@@ -1,0 +1,4 @@
+# Arbeitsbereich: die App liegt im Unterordner tarnkappe/
+[workspace]
+members = ["tarnkappe"]
+resolver = "3"
