@@ -21,6 +21,22 @@ if (typeof lightbox.showModal === 'function') {
   lightbox.addEventListener('close', () => opener?.focus());
 }
 
+if (navigator.clipboard?.writeText) {
+  for (const button of document.querySelectorAll('[data-copy]')) {
+    const source = document.getElementById(button.dataset.copy);
+    const status = document.getElementById(button.dataset.copyStatus);
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(source.textContent.trim());
+        status.textContent = 'Kopiert.';
+      } catch {
+        status.textContent = 'Text markieren und manuell kopieren.';
+      }
+    });
+  }
+}
+
 for (const link of document.querySelectorAll('a[href^="#"]')) {
   const target = document.getElementById(link.getAttribute('href').slice(1));
   if (target?.tagName === 'DETAILS') {

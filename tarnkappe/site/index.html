@@ -3,19 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Tarnkappe ersetzt Namen, E-Mail-Adressen, Telefonnummern und IBAN automatisch durch Platzhalter, wenn du Text in ChatGPT, Claude oder Gemini einfügst. Die Antwort bekommt beim Einfügen in Mail oder Word wieder die Originalwerte. Alles lokal auf deinem Mac.">
-  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Tarnkappe ersetzt persönliche Daten in ChatGPT, Claude und Gemini durch Platzhalter. Kostenlos, Open Source und lokal auf deinem Mac.">
   <title>Tarnkappe: Persönliche Daten automatisch aus KI-Chats heraushalten</title>
+  <link rel="icon" href="assets/favicon.ico" sizes="any">
   <link rel="icon" href="assets/favicon.png" type="image/png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="stylesheet" href="styles.css">
-  <meta property="og:title" content="Tarnkappe: Persönliche Daten automatisch aus KI-Chats heraushalten">
-  <meta property="og:description" content="Platzhalter statt echter Namen in ChatGPT, Claude und Gemini. Originale zurück in Mail und Word. Läuft lokal auf deinem Mac, ohne Konto und ohne Cloud.">
   <link rel="canonical" href="https://tarnkappe.pages.dev/">
-  <meta property="og:url" content="https://tarnkappe.pages.dev/">
-  <meta property="og:image" content="https://tarnkappe.pages.dev/assets/home.webp">
+  <meta property="og:title" content="Tarnkappe: Persönliche Daten automatisch aus KI-Chats heraushalten">
+  <meta property="og:description" content="Tarnkappe ersetzt persönliche Daten in ChatGPT, Claude und Gemini durch Platzhalter. Kostenlos, Open Source und lokal auf deinem Mac.">
   <meta property="og:type" content="website">
+  <meta property="og:url" content="https://tarnkappe.pages.dev/">
+  <meta property="og:image" content="https://tarnkappe.pages.dev/assets/home-detail.webp">
+  <meta property="og:image:width" content="1080">
+  <meta property="og:image:height" content="545">
+  <meta property="og:image:alt" content="Tarnkappe-Übersicht mit Schutzstatus und Verlauf">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Tarnkappe: Persönliche Daten automatisch aus KI-Chats heraushalten">
+  <meta name="twitter:description" content="Tarnkappe ersetzt persönliche Daten in ChatGPT, Claude und Gemini durch Platzhalter. Kostenlos, Open Source und lokal auf deinem Mac.">
+  <meta name="twitter:image" content="https://tarnkappe.pages.dev/assets/home-detail.webp">
+  <meta name="twitter:image:alt" content="Tarnkappe-Übersicht mit Schutzstatus und Verlauf">
   <script src="interactions.js" defer></script>
 </head>
 <body>
@@ -24,9 +31,10 @@
     <div class="wrap header-inner">
       <a class="brand" href="#top"><img src="assets/tarnkappe.png" width="32" height="32" alt="">Tarnkappe</a>
       <nav aria-label="Seitennavigation">
-        <a href="#so-gehts">So geht’s</a><a href="#funktionen">Funktionen</a><a href="#datenschutz">Datenschutz</a><a href="#grenzen">Grenzen</a><a href="#faq">FAQ</a>
+        <a href="#so-gehts">So geht’s</a><a href="#funktionen">Funktionen</a><a href="#datenschutz">Datenschutz</a><a href="#faq">FAQ</a>
       </nav>
       <div class="header-actions">
+        <a class="button secondary compact" href="https://github.com/MediaPublishing/Tarnkappe">Quellcode</a>
         <a class="button compact" href="https://github.com/MediaPublishing/Tarnkappe/releases/download/v0.2.0/Tarnkappe-0.2.0.dmg" target="_blank" rel="noopener noreferrer">Download</a>
       </div>
     </div>
@@ -34,48 +42,48 @@
 
   <main id="main" class="wrap">
     <section id="top" class="hero" aria-labelledby="title">
-      <p class="eyebrow">Mac-App für KI-Chats</p>
+      <p class="eyebrow">Kostenlose Mac-App</p>
       <h1 id="title">Deine Daten bleiben draußen. Die KI hilft trotzdem.</h1>
-      <p class="intro">Du kopierst eine Kundenmail in ChatGPT, und mit ihr Namen, Telefonnummer und IBAN. Tarnkappe ersetzt diese Werte beim Einfügen automatisch durch Platzhalter wie <code>[NAME_1]</code>. Fügst du die Antwort danach in Mail oder Word ein, stehen dort wieder die echten Werte. Du arbeitest wie gewohnt, nur ohne persönliche Daten im Chat.</p>
+      <p class="intro">Du kopierst eine Kundenmail in ChatGPT und mit ihr Namen, Telefonnummer und IBAN. Tarnkappe ersetzt diese Werte beim Einfügen durch Platzhalter. Fügst du die Antwort in Mail oder Word ein, stehen dort wieder die echten Werte.</p>
       <div class="actions">
-        <a class="button" href="https://github.com/MediaPublishing/Tarnkappe/releases/download/v0.2.0/Tarnkappe-0.2.0.dmg" target="_blank" rel="noopener noreferrer">Für Mac herunterladen · v0.2.0 · 10,3 MB</a>
-        <a class="button secondary" href="#so-gehts">So funktioniert’s</a>
+        <a class="button" href="https://github.com/MediaPublishing/Tarnkappe/releases/download/v0.2.0/Tarnkappe-0.2.0.dmg" target="_blank" rel="noopener noreferrer">Für Mac herunterladen <span>(v0.2.0 · 10,3 MB)</span></a>
+        <a class="button secondary" href="https://github.com/MediaPublishing/Tarnkappe">Quellcode auf GitHub</a>
       </div>
       <ul class="trust" aria-label="System und Sicherheit">
-        <li>Läuft komplett lokal</li><li>Kein Konto, kein Tracking</li><li>Apple Silicon, macOS 12+</li><li>Von Apple notarisiert</li>
+        <li>Kostenlos</li><li>Open Source (GPLv3)</li><li>Apple Silicon, macOS 12+</li><li>Von Apple notarisiert</li><li>Läuft komplett lokal</li>
       </ul>
       <figure class="overview">
-        <a class="shot" href="assets/home.webp" data-shot="Übersicht" aria-label="Übersicht vergrößern">
-          <img src="assets/home.webp" width="1120" height="780" fetchpriority="high" alt="Tarnkappe-Übersicht: Status Geschützt, ChatGPT ist aktiv, die Zwischenablage ist anonymisiert mit 8 Werten, darunter der Verlauf mit anonymisierten und wiederhergestellten Werten">
+        <a class="shot" href="assets/home-detail.webp" data-shot="Übersicht" aria-label="Übersicht vergrößern">
+          <img src="assets/home-detail.webp" width="1080" height="545" fetchpriority="high" alt="Tarnkappe-Übersicht mit Schutzstatus und Verlauf">
           <span class="zoom" aria-hidden="true">+&nbsp; Vergrößern</span>
         </a>
       </figure>
     </section>
 
     <dl class="highlights" aria-label="Tarnkappe auf einen Blick">
-      <div><dt>Automatisch</dt><dd>Kein Extra-Klick. Tarnkappe erkennt, ob eine KI-App oder ein KI-Tab vorne ist.</dd></div>
-      <div><dt>Hin und zurück</dt><dd>Platzhalter im Chat, Originale in Mail, Word und CRM. Formatierung inklusive.</dd></div>
+      <div><dt>Automatisch</dt><dd>Tarnkappe erkennt aktive KI-Apps und KI-Tabs.</dd></div>
+      <div><dt>Hin und zurück</dt><dd>Platzhalter im Chat, Originale mit Formatierung in Mail, Word und CRM.</dd></div>
       <div><dt>Auch für Dateien</dt><dd>Word, Excel, PowerPoint, PDF, CSV und mehr als anonymisierte Kopie.</dd></div>
       <div><dt>Nur auf deinem Mac</dt><dd>Zuordnungen liegen im Arbeitsspeicher und werden automatisch vergessen.</dd></div>
     </dl>
 
-    <section id="so-gehts" class="flow" aria-labelledby="flow-title">
+    <section id="so-gehts" class="origin flow" aria-labelledby="flow-title">
       <p class="eyebrow">So geht’s</p>
       <h2 id="flow-title">Kopieren, einfügen, fertig</h2>
       <p class="lead">Du änderst nichts an deinen Gewohnheiten. Tarnkappe entscheidet beim Einfügen, welche Fassung gebraucht wird.</p>
       <ol class="flow-steps">
         <li>
-          <h3><span class="step-no" aria-hidden="true">1</span> Du kopierst</h3>
+          <h3>Du kopierst</h3>
           <p class="step-where">Aus Mail, Word oder deinem CRM</p>
           <p class="sample">Hallo Herr Thomas Keller, danke für Ihre Nachricht. Bitte überweisen Sie auf CH93 0076 2011 6238 5295 7. Bei Fragen: anna.meier@beispiel.ch oder +41 79 123 45 67.</p>
         </li>
         <li>
-          <h3><span class="step-no" aria-hidden="true">2</span> Die KI sieht</h3>
+          <h3>Die KI sieht</h3>
           <p class="step-where">In ChatGPT, Claude, Gemini, Perplexity</p>
           <p class="sample">Hallo Herr <mark>[NAME_1]</mark>, danke für Ihre Nachricht. Bitte überweisen Sie auf <mark>[IBAN_1]</mark>. Bei Fragen: <mark>[EMAIL_1]</mark> oder <mark>[TELEFON_1]</mark>.</p>
         </li>
         <li>
-          <h3><span class="step-no" aria-hidden="true">3</span> Du fügst die Antwort ein</h3>
+          <h3>Du fügst die Antwort ein</h3>
           <p class="step-where">Zurück in Mail, Word oder Pages</p>
           <p class="sample">Sehr geehrter Herr Thomas Keller, gerne bestätige ich den Eingang. Die Zahlung auf CH93 0076 2011 6238 5295 7 …</p>
         </li>
@@ -88,84 +96,72 @@
       <h2 id="features-title">Was Tarnkappe für dich erledigt</h2>
       <article class="feature">
         <div>
-          <h3>Schützt beim Einfügen, nicht erst danach</h3>
+          <h3>Schützt beim Einfügen</h3>
           <ul>
-            <li>Erkennt Namen, E-Mail-Adressen, Telefonnummern, Adressen, PLZ und Ort, IBAN, Kreditkarten, Geburtsdaten, Versicherungs- und Ausweisnummern.</li>
-            <li>Prüfziffern für IBAN, Steuer-ID oder Versichertennummer sorgen dafür, dass nicht jede Zahlenreihe zum Platzhalter wird.</li>
-            <li>Kopierte KI-Antworten werden beim Einfügen in andere Apps zurückgeschrieben, auch mit Fettdruck, Listen und Links.</li>
-            <li>Ausnahmen per Tastenkürzel: <kbd>⌃⌥⌘V</kbd> fügt einmalig das Original ein, <kbd>⌃⌥⌘A</kbd> die anonymisierte Fassung.</li>
+            <li>Erkennt Namen, Kontaktdaten, IBAN und weitere persönliche Angaben.</li>
+            <li>Stellt Originale in KI-Antworten samt Formatierung wieder her.</li>
+            <li>⌃⌥⌘V fügt das Original ein, ⌃⌥⌘A die Fassung mit Platzhaltern.</li>
           </ul>
         </div>
-        <div class="chips-panel">
-          <p class="chips-title">Beispiele für Platzhalter</p>
-          <ul class="chips">
-            <li><code>[NAME_1]</code><span>Name</span></li>
-            <li><code>[EMAIL_1]</code><span>E-Mail</span></li>
-            <li><code>[TELEFON_1]</code><span>Telefon</span></li>
-            <li><code>[ADRESSE_1]</code><span>Straße und Nr.</span></li>
-            <li><code>[ORT_1]</code><span>PLZ und Ort</span></li>
-            <li><code>[IBAN_1]</code><span>IBAN</span></li>
+        <div class="shot placeholder-panel">
+          <h3>Beispiele für Platzhalter</h3>
+          <ul>
+            <li><code>[NAME_1]</code> Name</li><li><code>[EMAIL_1]</code> E-Mail</li>
+            <li><code>[TELEFON_1]</code> Telefon</li><li><code>[ADRESSE_1]</code> Adresse</li>
+            <li><code>[ORT_1]</code> Ort</li><li><code>[IBAN_1]</code> IBAN</li>
           </ul>
-          <p class="chips-note">Gleiche Werte bekommen im ganzen Text denselben Platzhalter. So bleibt der Zusammenhang für die KI verständlich.</p>
         </div>
       </article>
       <article class="feature reverse">
         <div>
           <h3>Du legst fest, wo es gilt</h3>
           <ul>
-            <li>Pro App eine von drei Stufen: <strong>Anonymisieren</strong> für KI-Apps, <strong>Originale</strong> für Mail, Word und CRM, <strong>Nicht anfassen</strong> etwa für Terminal oder Passwort-Manager.</li>
-            <li>Apps wählst du aus der Liste deiner installierten oder gerade geöffneten Programme. Keine Kennungen tippen.</li>
-            <li>Eigene Liste für KI-Websites und eine Liste „Nicht anfassen“, zum Beispiel für dein Online-Banking.</li>
+            <li>Pro App wählst du Anonymisieren, Originale oder Nicht anfassen.</li>
+            <li>Wähle Apps aus der Liste deiner installierten oder offenen Programme.</li>
+            <li>Pflege eigene Listen für KI-Websites und Ausnahmen.</li>
           </ul>
         </div>
-        <a class="shot" href="assets/apps.webp" data-shot="Regeln pro App" aria-label="App-Regeln vergrößern">
-          <img src="assets/apps.webp" width="1120" height="780" loading="lazy" decoding="async" alt="Bereich Apps mit den Stufen Anonymisieren, Originale und Nicht anfassen sowie eigenen Regeln für ChatGPT, Claude, Gemini, Perplexity, Microsoft Copilot und Le Chat">
+        <a class="shot" href="assets/apps-detail.webp" data-shot="App-Regeln" aria-label="App-Regeln vergrößern">
+          <img src="assets/apps-detail.webp" width="850" height="640" loading="lazy" decoding="async" alt="App-Regeln für ChatGPT, Claude und weitere Programme">
           <span class="zoom" aria-hidden="true">+&nbsp; Vergrößern</span>
         </a>
       </article>
       <article class="feature">
         <div>
-          <h3>Dateien anonymisiert hochladen</h3>
+          <h3>Auch für Dateien</h3>
           <ul>
-            <li>Zieh eine Datei ins Fenster oder leg sie in den Ordner <code>~/Tarnkappe/Ablage</code>. Die anonymisierte Kopie liegt danach im Ordner „Anonymisiert“.</li>
-            <li>Unterstützt Text, CSV, JSON, HTML, E-Mail (.eml), RTF, Word, Excel, PowerPoint und PDF (als Text).</li>
-            <li>Dateinamen und Autor-Angaben werden mit anonymisiert. Ein KI-Ergebnis mit Platzhaltern wird auf demselben Weg wieder zum Original.</li>
+            <li>Zieh eine Datei ins Fenster oder leg sie in <code>~/Tarnkappe/Ablage</code>.</li>
+            <li>Unterstützt Office-Dateien, Text, CSV, E-Mails und PDFs mit Text.</li>
+            <li>Ersetzt persönliche Angaben auch in Dateinamen und Autor-Metadaten.</li>
           </ul>
         </div>
-        <a class="shot" href="assets/files.webp" data-shot="Dateien" aria-label="Dateiansicht vergrößern">
-          <img src="assets/files.webp" width="1120" height="780" loading="lazy" decoding="async" alt="Bereich Dateien mit Ablagefläche für Word, Excel, PowerPoint, PDF, Text, CSV und E-Mail sowie dem beobachteten Ablage-Ordner">
-          <span class="zoom" aria-hidden="true">+&nbsp; Vergrößern</span>
-        </a>
-      </article>
-      <article class="feature reverse">
-        <div>
-          <h3>Fein einstellbar, wenn du willst</h3>
-          <ul>
-            <li>Schalte einzelne Datenarten ein oder aus, etwa Firmennamen oder Links.</li>
-            <li>Eigene Begriffe: Projektnamen oder Kundennamen, die immer verborgen werden, und Begriffe, die nie ersetzt werden sollen.</li>
-            <li>Optional mit lokaler KI über Ollama oder LM Studio. Sie findet zusätzlich Namen mitten im Satz, Firmen oder Aktennummern. Die Verbindung geht nur an 127.0.0.1.</li>
-            <li>Clipboard-Manager wie Maccy, Paste, Raycast und Alfred speichern keine Zwischenstände, nur das fertige Ergebnis.</li>
-          </ul>
-        </div>
-        <a class="shot" href="assets/settings.webp" data-shot="Einstellungen" aria-label="Einstellungen vergrößern">
-          <img src="assets/settings.webp" width="1120" height="780" loading="lazy" decoding="async" alt="Einstellungen mit Schutz, Tastenkürzeln, sicherem Einfügen, sauberem Clipboard-Verlauf, optionaler lokaler KI und der Liste der erkannten Datenarten">
+        <a class="shot" href="assets/files-detail.webp" data-shot="Dateiablage" aria-label="Dateiablage vergrößern">
+          <img src="assets/files-detail.webp" width="800" height="230" loading="lazy" decoding="async" alt="Ablagefläche für Dateien in Tarnkappe">
           <span class="zoom" aria-hidden="true">+&nbsp; Vergrößern</span>
         </a>
       </article>
     </section>
 
-    <section id="datenschutz" class="privacy" aria-labelledby="privacy-title">
-      <div>
+    <section id="datenschutz" class="ai" aria-labelledby="privacy-title">
+      <div class="ai-intro">
         <p class="eyebrow">Datenschutz</p>
         <h2 id="privacy-title">Was auf deinem Mac passiert, bleibt dort</h2>
-        <p>Tarnkappe ist eine Hilfe zur Datenminimierung. Sie arbeitet ohne Server und ohne Konto, damit du nicht einem weiteren Dienst vertrauen musst.</p>
+        <p>Tarnkappe ersetzt persönliche Angaben direkt auf deinem Mac. Ein Konto brauchst du dafür nicht.</p>
+        <p>Wenn du Ollama oder LM Studio nutzt, kann ein lokales Modell weitere Angaben erkennen. Du schaltest es in den Einstellungen ein.</p>
+        <a class="shot" href="assets/settings-detail.webp" data-shot="Lokale KI" aria-label="Lokale KI vergrößern">
+          <img src="assets/settings-detail.webp" width="798" height="140" loading="lazy" decoding="async" alt="Schalter für die optionale lokale KI in den Einstellungen">
+          <span class="zoom" aria-hidden="true">+&nbsp; Vergrößern</span>
+        </a>
       </div>
-      <ul class="privacy-list">
-        <li><h3>Keine Cloud</h3><p>Erkennung und Ersetzung laufen direkt in der App, mit festen Regeln und Prüfziffern.</p></li>
-        <li><h3>Zuordnungen nur im Arbeitsspeicher</h3><p>Welcher Platzhalter zu welchem Wert gehört, wird nicht gespeichert. Nach 1 bis 24 Stunden oder beim Beenden ist es weg.</p></li>
-        <li><h3>Kein Tracking</h3><p>Keine Analyse, kein Konto. Die einzige Internetverbindung ist die Update-Prüfung bei GitHub, ohne Inhalte aus deiner Zwischenablage.</p></li>
-        <li><h3>Lokale KI bleibt lokal</h3><p>Die optionale KI-Erkennung spricht nur mit 127.0.0.1, also mit Ollama oder LM Studio auf deinem Mac.</p></li>
-      </ul>
+      <div class="prompts">
+        <h3>So verarbeitet Tarnkappe deine Daten</h3>
+        <ul>
+          <li><strong>Keine Cloud.</strong> Erkennung und Ersetzung laufen direkt in der App.</li>
+          <li><strong>Zuordnungen im Arbeitsspeicher.</strong> Tarnkappe vergisst sie nach Ablauf der eingestellten Zeit oder beim Beenden.</li>
+          <li><strong>Kein Tracking.</strong> Die automatische Update-Prüfung bei GitHub überträgt keine Zwischenablageinhalte.</li>
+          <li><strong>Lokale KI bleibt lokal.</strong> Die Verbindung zu Ollama oder LM Studio läuft über 127.0.0.1 auf deinem Mac.</li>
+        </ul>
+      </div>
     </section>
 
     <section id="grenzen" class="limits" aria-labelledby="limits-title">
@@ -176,95 +172,56 @@
         <li><h3>Dateien direkt aus dem Finder.</h3><p>Ziehst du eine Datei aus dem Finder direkt in einen Chat, sieht Tarnkappe sie nicht. Nimm immer die Kopie aus dem Ordner „Anonymisiert“.</p></li>
         <li><h3>Firefox ohne Tab-Erkennung.</h3><p>Firefox und Zen bieten keine Schnittstelle, um den offenen Tab zu erkennen. Nutze dort <kbd>⌃⌥⌘A</kbd> oder stell die Regel für den Browser auf Anonymisieren.</p></li>
         <li><h3>Regeln übersehen manchmal etwas.</h3><p>Ein Name ohne Anrede oder Kontext kann durchrutschen. Eigene Begriffe oder die lokale KI schließen diese Lücke weitgehend. Lies vor dem Senden kurz drüber.</p></li>
-        <li><h3>Nur Mac mit Apple Silicon.</h3><p>Der Download läuft auf Macs mit M-Chip ab macOS 12. Für Windows und Linux gibt es keine fertige Version.</p></li>
-        <li><h3>Keine rechtliche Garantie.</h3><p>Tarnkappe senkt das Risiko, dass persönliche Daten im Chat landen. Deine eigene Prüfung und deine Regeln ersetzt sie nicht.</p></li>
+        <li><h3>Version 0.2.</h3><p>Wenn etwas hakt, schick Feedback direkt aus der App per E-Mail. Dafür brauchst du kein GitHub-Konto.</p></li>
       </ul>
     </section>
 
     <section id="download" class="download" aria-labelledby="download-title">
       <h2 id="download-title">In einer Minute startklar</h2>
       <ol class="steps">
-        <li>Aktuelle Version bei GitHub laden und Tarnkappe in „Programme“ ziehen.</li>
-        <li>App öffnen. Der Schutz ist sofort an, die kurze Einführung zeigt dir den Ablauf an einem Übungsbeispiel.</li>
-        <li>Die Freigabe „Bedienungshilfen“ erteilen, damit Tarnkappe jedes Einfügen prüfen kann. macOS fragt pro Browser einmal, ob Tarnkappe den offenen Tab sehen darf.</li>
+        <li>DMG laden und öffnen.</li>
+        <li>Tarnkappe in „Programme“ ziehen.</li>
+        <li>App starten. Erlaube den Zugriff auf die Bedienungshilfen, damit Tarnkappe das Einfügen prüfen kann.</li>
       </ol>
       <div class="actions">
-        <a class="button" href="https://github.com/MediaPublishing/Tarnkappe/releases/download/v0.2.0/Tarnkappe-0.2.0.dmg" target="_blank" rel="noopener noreferrer">Für Mac herunterladen · v0.2.0 · 10,3 MB</a>
-        <a class="button secondary" href="https://github.com/MediaPublishing/Tarnkappe" target="_blank" rel="noopener noreferrer">Projekt auf GitHub</a>
+        <a class="button" href="https://github.com/MediaPublishing/Tarnkappe/releases/download/v0.2.0/Tarnkappe-0.2.0.dmg" target="_blank" rel="noopener noreferrer">Tarnkappe 0.2.0 herunterladen (.dmg)</a>
+        <a class="button secondary" href="https://github.com/MediaPublishing/Tarnkappe/releases/tag/v0.2.0" target="_blank" rel="noopener noreferrer">Release-Hinweise</a>
       </div>
-      <p class="release-meta">Apple Silicon · macOS 12+<br>Signiert und von Apple notarisiert. Tarnkappe startet still in der Menüleiste, wenn du dich anmeldest, und installiert signierte Updates automatisch.</p>
+      <p class="release-meta">10,3 MB · Apple Silicon · macOS 12+<br>Mit Apple Developer ID signiert und von Apple notarisiert. Tarnkappe prüft bei GitHub auf neue Versionen und installiert nur verifizierte Updates.</p>
+      <details class="checksum">
+        <summary>SHA-256-Prüfsumme anzeigen</summary>
+        <code id="sha256">54229faeb1c30be42a639edfb2391b92736de79ddac28c1240489cc5d359e7e4</code>
+        <button type="button" class="button secondary compact" data-copy="sha256" data-copy-status="copy-status" hidden>Prüfsumme kopieren</button>
+        <span class="copy-message" role="status" id="copy-status"></span>
+      </details>
     </section>
 
     <section id="faq" class="faq" aria-labelledby="faq-title">
       <h2 id="faq-title">Häufige Fragen</h2>
-
       <h3 class="faq-group">Datenschutz und sensible Daten</h3>
-      <details>
-        <summary>Ist Tarnkappe DSGVO-konform?</summary>
-        <p>Tarnkappe verarbeitet alles lokal auf deinem Mac. Es gibt kein Konto, kein Tracking und keinen Server, an den Inhalte gehen. Die einzige Internetverbindung ist die Update-Prüfung bei GitHub, und die überträgt keine Inhalte aus deiner Zwischenablage. Tarnkappe selbst ist also kein zusätzlicher Empfänger deiner Daten.</p>
-        <p>Ob deine Nutzung von KI-Chats DSGVO-konform ist, entscheidet aber nicht die App. Du brauchst weiterhin eine Rechtsgrundlage, bei geschäftlicher Nutzung in der Regel einen Auftragsverarbeitungsvertrag (AV-Vertrag, DPA) mit dem KI-Anbieter und solltest nur so viele Daten verwenden wie nötig. Tarnkappe hilft bei dieser Datenminimierung. Besondere Kategorien nach Art. 9 DSGVO, etwa Gesundheitsdaten, gehören auch pseudonymisiert nicht in einen KI-Chat, solange du dafür keine klare Grundlage hast.</p>
-      </details>
-      <details>
-        <summary>Sind die Daten dann pseudonymisiert oder anonymisiert?</summary>
-        <p>Rechtlich gesehen pseudonymisiert. Weil die Zuordnung von <code>[NAME_1]</code> zum echten Namen auf deinem Mac existiert, ist das Pseudonymisierung im Sinne von Art. 4 Nr. 5 DSGVO. Für den KI-Anbieter sind die Platzhalter ohne diese Zuordnung zwar nicht auflösbar, der übrige Text kann aber trotzdem auf eine Person schließen lassen, etwa „der Geschäftsführer unserer Filiale in Thun“ oder eine seltene Diagnose. Lies den Text vor dem Senden deshalb kurz durch und ergänze bei Bedarf eigene Begriffe.</p>
-      </details>
-      <details>
-        <summary>Was passiert mit den Zuordnungen?</summary>
-        <p>Sie liegen nur im Arbeitsspeicher deines Macs, nie auf der Festplatte und nie im Netz. Nach einer einstellbaren Zeit zwischen 1 und 24 Stunden oder beim Beenden der App sind sie weg. Über die Menüleiste kannst du sie jederzeit sofort vergessen lassen. Danach lassen sich ältere KI-Antworten nicht mehr automatisch zurückschreiben.</p>
-      </details>
-      <details>
-        <summary>Ich bin Anwältin, Arzt oder Treuhänder. Kann ich Tarnkappe nutzen?</summary>
-        <p>Als Hilfsmittel ja, als Freibrief nein. Für Berufsgeheimnisträger gelten strengere Regeln als die DSGVO allein, je nach Land und Berufsordnung. Prüfe vorher, ob und welche KI-Dienste du für Mandats- oder Patientendaten überhaupt nutzen darfst, und halte dich an die Vorgaben deiner Kammer oder deines Arbeitgebers. Tarnkappe hilft dabei, möglichst wenig preiszugeben. Die Verantwortung für den Inhalt bleibt bei dir.</p>
-      </details>
-      <details>
-        <summary>Darf ich Kundendaten in ChatGPT einfügen?</summary>
-        <p>Das hängt von deinem Tarif und deinen Einstellungen ab. Business- und Enterprise-Angebote der großen Anbieter versprechen in der Regel, Eingaben nicht für das Training zu verwenden, und bieten einen AV-Vertrag an. Bei privaten Konten ist das oft nicht der Fall oder muss erst abgeschaltet werden. Tarnkappe senkt in jedem Fall die Menge an persönlichen Daten, die deinen Mac verlässt. Ob du die übrigen Inhalte teilen darfst, klärst du mit deinen internen Regeln.</p>
-      </details>
-      <p class="disclaimer">Keine Rechtsberatung. Diese Antworten geben eine allgemeine Orientierung. Für deinen konkreten Fall frag deine Datenschutzbeauftragte oder eine Fachperson.</p>
-
+      <details><summary>Ist Tarnkappe DSGVO-konform?</summary><p>Tarnkappe verarbeitet Zwischenablageinhalte lokal und hilft bei der Datenminimierung. Ob du die verbleibenden Inhalte mit einem KI-Dienst teilen darfst, hängt unter anderem von deiner Rechtsgrundlage und den Vereinbarungen mit dem Anbieter ab. Prüfe besondere Datenkategorien wie Gesundheitsdaten gesondert.</p></details>
+      <details><summary>Sind die Daten dann pseudonymisiert oder anonymisiert?</summary><p>Die Ersetzung ist eine Pseudonymisierung, weil die Zuordnung zum Original auf deinem Mac verfügbar bleibt. Auch der übrige Text kann Rückschlüsse auf eine Person zulassen. Lies ihn vor dem Senden durch und ergänze bei Bedarf eigene Begriffe.</p></details>
+      <details><summary>Was passiert mit den Zuordnungen?</summary><p>Sie liegen im Arbeitsspeicher deines Macs und verfallen nach 1 bis 24 Stunden oder beim Beenden der App. Du kannst sie auch sofort über die Menüleiste löschen. Danach lassen sich ältere Platzhalter nicht mehr automatisch zurückschreiben.</p></details>
+      <details><summary>Ich bin Anwältin, Arzt oder Treuhänder. Kann ich Tarnkappe nutzen?</summary><p>Tarnkappe kann dir helfen, weniger Daten offenzulegen. Ob und welche KI-Dienste du für Mandats- oder Patientendaten einsetzen darfst, richtet sich nach den Vorgaben für deinen Beruf und deinen Arbeitsplatz.</p></details>
+      <p class="note">Keine Rechtsberatung. Für Fragen zu deinem konkreten Fall wende dich an deine Datenschutzbeauftragte oder eine Fachperson.</p>
       <h3 class="faq-group">Nutzung</h3>
-      <details>
-        <summary>Was kostet Tarnkappe?</summary>
-        <p>Tarnkappe 0.2.0 steht kostenlos zum Download bereit. Ein Konto brauchst du nicht.</p>
-      </details>
-      <details>
-        <summary>Mit welchen KI-Apps funktioniert es?</summary>
-        <p>Mit den Desktop-Apps von ChatGPT, Claude, Gemini und Perplexity, dazu Microsoft Copilot und Le Chat von Mistral. Im Browser erkennt Tarnkappe die KI-Websites wie chatgpt.com, claude.ai oder gemini.google.com in Safari, Chrome, Arc, Brave und Edge. Weitere Apps und Websites fügst du selbst hinzu.</p>
-      </details>
-      <details>
-        <summary>Funktioniert es mit Clipboard-Managern?</summary>
-        <p>Ja. Maccy, Paste, Raycast, Alfred, CopyClip und ClipCopy speichern die anonymisierten Zwischenstände nicht, nur das fertige Ergebnis. Fügst du etwas aus dem Clipboard-Verlauf ein, prüft Tarnkappe auch das, bevor es ankommt. Passwort-Einträge bleiben unangetastet.</p>
-      </details>
-      <details>
-        <summary>Wie anonymisiere ich Dateien?</summary>
-        <p>Zieh sie ins Fenster oder leg sie in <code>~/Tarnkappe/Ablage</code>. Die anonymisierte Kopie findest du im Ordner „Anonymisiert“, wiederhergestellte KI-Ergebnisse im Ordner „Wiederhergestellt“. Unterstützt werden Text, CSV, JSON, HTML, E-Mail, RTF, Word, Excel, PowerPoint und PDF als Text. Bilder und Scans nicht.</p>
-      </details>
-      <details>
-        <summary>Brauche ich die lokale KI?</summary>
-        <p>Nein. Die festen Regeln reichen für die meisten Fälle. Wenn du Ollama oder LM Studio schon nutzt, findet Tarnkappe das automatisch und kann damit zusätzlich Namen mitten im Satz, Firmen oder Aktennummern erkennen. Jeder Fund muss wörtlich im Text stehen, sonst wird er verworfen. Die Verbindung geht nur an 127.0.0.1.</p>
-      </details>
-      <details>
-        <summary>Wie bekomme ich Updates?</summary>
-        <p>Automatisch. Tarnkappe prüft bei GitHub auf neue Versionen und installiert nur signierte Updates. Dabei werden keine Inhalte aus deiner Zwischenablage übertragen.</p>
-      </details>
-      <details>
-        <summary>Wie gebe ich Feedback oder melde einen Fehler?</summary>
-        <p>Direkt aus der App, per E-Mail an <a href="mailto:info@etraininghq.com">info@etraininghq.com</a> oder als Issue auf <a href="https://github.com/MediaPublishing/Tarnkappe/issues" target="_blank" rel="noopener noreferrer">GitHub</a>. Bitte schick keine echten Kundendaten mit, ein nachgestelltes Beispiel reicht.</p>
-      </details>
-      <details>
-        <summary>Wie deinstalliere ich Tarnkappe?</summary>
-        <p>Schalte in den Einstellungen „Beim Anmelden öffnen“ aus, beende die App über die Menüleiste und zieh sie aus „Programme“ in den Papierkorb. Den Ordner <code>~/Tarnkappe</code> mit deinen Ablage-Dateien löschst du bei Bedarf selbst.</p>
-      </details>
+      <details><summary>Was kostet Tarnkappe?</summary><p>Tarnkappe ist kostenlos und steht unter GPLv3. Den <a href="https://github.com/MediaPublishing/Tarnkappe">Quellcode</a> findest du auf GitHub.</p></details>
+      <details><summary>Mit welchen KI-Apps funktioniert es?</summary><p>Tarnkappe erkennt unter anderem ChatGPT, Claude, Gemini, Perplexity, Copilot und Le Chat sowie KI-Websites in Safari, Chrome, Arc, Brave und Edge. Weitere Apps und Websites kannst du ergänzen. Unterstützte Zwischenablage-Manager wie Maccy, Paste und Raycast speichern die temporären Platzhalter-Zwischenstände nicht.</p></details>
+      <details><summary>Brauche ich die lokale KI?</summary><p>Die festen Erkennungsregeln funktionieren ohne lokales Modell. Mit Ollama oder LM Studio kann Tarnkappe zusätzlich Namen mitten im Satz, Firmen oder Aktennummern erkennen.</p></details>
+      <details><summary>Wie gebe ich Feedback oder melde einen Fehler?</summary><p>Nutze „Hilfe &amp; Feedback“ in der App, schreib an <a href="mailto:info@etraininghq.com">info@etraininghq.com</a> oder melde den Fehler auf <a href="https://github.com/MediaPublishing/Tarnkappe/issues">GitHub</a>. Für Fehlerberichte reicht ein nachgestelltes Beispiel mit erfundenen Daten.</p></details>
     </section>
   </main>
 
   <footer class="footer">
     <div class="wrap footer-inner">
       <div>
-        <p>Tarnkappe ist eine Hilfe zur Datenminimierung, keine Rechtsberatung.</p>
-        <p>Kontakt: <a href="mailto:info@etraininghq.com">info@etraininghq.com</a></p>
+        <p>Tarnkappe ist ein eigenständiges Open-Source-Projekt unter GPLv3.</p>
+        <p>Feedback kannst du direkt aus der App senden.</p>
       </div>
-      <nav aria-label="Weitere Links"><a href="https://github.com/MediaPublishing/Tarnkappe" target="_blank" rel="noopener noreferrer">GitHub</a> <a href="https://github.com/MediaPublishing/Tarnkappe/issues" target="_blank" rel="noopener noreferrer">Fehler melden</a> <a href="https://learn.ainauten.com/impressum/">Impressum</a> <a href="https://learn.ainauten.com/privacy/">Datenschutz</a></nav>
+      <nav aria-label="Rechtliches">
+        <a href="https://learn.ainauten.com/impressum/" target="_blank" rel="noopener noreferrer">Impressum</a>
+        <a href="https://learn.ainauten.com/privacy/" target="_blank" rel="noopener noreferrer">Datenschutz</a>
+      </nav>
     </div>
   </footer>
 
