@@ -1390,6 +1390,9 @@ const NAME_HEADERS: &[&str] = &[
     "patient", "patientin", "schüler", "schülerin", "mieter", "mieterin", "verantwortlich", "zuständig", "inhaber", "gast", "gäste",
 ];
 
+/// Überschriften, die nicht nur Personen meinen ("Name" eines Kraftwerks, "Owner" einer Firma …)
+const WEAK_NAME_HEADERS: &[&str] = &["name", "namen", "user", "member", "owner", "benutzer", "verantwortlich", "zuständig", "inhaber"];
+
 fn table_and_list_names(text: &str, c: &mut Vec<Span>) {
     let mut lines: Vec<(usize, &str)> = Vec::new();
     let mut off = 0;
@@ -1398,33 +1401,60 @@ fn table_and_list_names(text: &str, c: &mut Vec<Span>) {
         off += l.len() + 1;
     }
 
-    // 1) Spalte mit Überschrift "Person", "Name" … → alle Zellen darunter sind Namen
-    let mut name_cols: Vec<usize> = Vec::new();
+    // 1) Spalte mit Überschrift "Person", "Name" … → Zellen darunter sind Namen.
+    // Mehrdeutige Überschriften wie "Name" (auch Produkt-, Orts- oder Kraftwerksnamen)
+    // zählen nur, wenn die Spalte wirklich nach Personen aussieht.
+    struct Block {
+        cols: Vec<(usize, bool)>,
+        cells: Vec<(usize, usize, usize, bool)>, // Spalte, Start, Ende, bekannter Vorname
+    }
+    let flush_block = |b: &mut Block, c: &mut Vec<Span>| {
+        for &(col, strong) in &b.cols {
+            let mine: Vec<&(usize, usize, usize, bool)> = b.cells.iter().filter(|x| x.0 == col).collect();
+            let hits = mine.iter().filter(|x| x.3).count();
+            if strong || (hits >= 1 && hits * 3 >= mine.len()) {
+                for x in mine {
+                    c.push(Span { start: x.1, end: x.2, kind: Kind::Name });
+                }
+            }
+        }
+        b.cols.clear();
+        b.cells.clear();
+    };
+    let mut block = Block { cols: Vec::new(), cells: Vec::new() };
     for (lo, line) in &lines {
         let cs = cells(line);
         if line.trim().is_empty() {
-            name_cols.clear();
+            flush_block(&mut block, c);
             continue;
         }
-        let header_cols: Vec<usize> = cs
+        let header_cols: Vec<(usize, bool)> = cs
             .iter()
             .enumerate()
-            .filter(|(_, (_, t))| NAME_HEADERS.iter().any(|h| t.trim_end_matches(':').eq_ignore_ascii_case(h)))
-            .map(|(i, _)| i)
+            .filter_map(|(i, (_, t))| {
+                let t = t.trim_end_matches(':');
+                if !NAME_HEADERS.iter().any(|h| t.eq_ignore_ascii_case(h)) {
+                    return None;
+                }
+                Some((i, !WEAK_NAME_HEADERS.iter().any(|h| t.eq_ignore_ascii_case(h))))
+            })
             .collect();
         if !header_cols.is_empty() && cs.iter().all(|(_, t)| digit_count(t) == 0) {
-            name_cols = header_cols;
+            flush_block(&mut block, c);
+            block.cols = header_cols;
             continue;
         }
-        for &col in &name_cols {
+        for &(col, _) in &block.cols {
             if let Some((co, cell)) = cs.get(col) {
                 let words = cell.split_whitespace().count();
                 if (1..=4).contains(&words) && digit_count(cell) == 0 && !cell.contains('@') && cell.chars().next().is_some_and(|ch| ch.is_uppercase()) {
-                    c.push(Span { start: lo + co, end: lo + co + cell.len(), kind: Kind::Name });
+                    let known = cell.split_whitespace().any(|w| is_first_name(w.trim_end_matches(',')));
+                    block.cells.push((col, lo + co, lo + co + cell.len(), known));
                 }
             }
         }
     }
+    flush_block(&mut block, c);
 
     // 2) Mehrere Zeilen hintereinander, die mit "Vorname Nachname" beginnen
     // (start, end, Vorname bekannt, Tabellenzeile mit weiteren Werten)
@@ -1434,7 +1464,13 @@ fn table_and_list_names(text: &str, c: &mut Vec<Span>) {
         let rows = run.iter().filter(|r| r.3).count();
         // Reine Zeilenliste: mindestens die Hälfte mit bekanntem Vornamen.
         // Tabellenzeilen (Name + Datum/Wert): ab 2 Zeilen mit einem bekannten Vornamen oder ab 3 Zeilen.
-        let accept = run.len() >= 2 && (hits * 2 >= run.len() || (rows * 2 >= run.len() && (hits >= 1 || run.len() >= 3)));
+        // Ohne bekannten Vornamen nur, wenn sich die Werte kaum wiederholen (Personen stehen
+        // einmal pro Zeile, Länder wie "United States" dagegen in vielen Zeilen hintereinander).
+        let mut distinct: Vec<&str> = run.iter().map(|r| &text[r.0..r.1]).collect();
+        distinct.sort();
+        distinct.dedup();
+        let varied = distinct.len() * 4 >= run.len() * 3;
+        let accept = run.len() >= 2 && (hits * 2 >= run.len() || (rows * 2 >= run.len() && (hits >= 1 || (run.len() >= 3 && varied))));
         if accept {
             for (s, e, _, _) in run.iter() {
                 c.push(Span { start: *s, end: *e, kind: Kind::Name });

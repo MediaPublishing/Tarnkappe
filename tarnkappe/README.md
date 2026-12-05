@@ -31,6 +31,10 @@ Standard: feste Regeln direkt in der App (Muster, Prüfziffern für IBAN, Steuer
 - **Kürzel:** ⌃⌥⌘V fügt einmalig das Original ein (auch in KI-Apps), ⌃⌥⌘A fügt anonymisiert ein (z. B. in Firefox).
 - **Einfüge-Wächter:** prüft jedes Cmd+V, bevor es ankommt (auch Einfügen aus Clipboard-Managern). Braucht *Bedienungshilfen*.
 - **Dateien:** ins Fenster ziehen oder in `~/Tarnkappe/Ablage` legen. Ergebnis in `Anonymisiert` bzw. `Wiederhergestellt`. Unterstützt Text, CSV, JSON, HTML, E-Mail (.eml), RTF, Word, Excel, PowerPoint, PDF (als Text). Dateinamen und Autor-Metadaten werden mit anonymisiert.
+- **Ganze Ordner:** ins Fenster ziehen oder in `Ablage` legen. Es entsteht ein Ordner mit derselben Struktur in `Anonymisiert` bzw. `Wiederhergestellt`; Ordner- und Dateinamen werden mit ersetzt. Nicht unterstützte Dateien (Bilder, Programme) werden bewusst nicht mitkopiert. Enthält eine Datei Platzhalter, wird der ganze Ordner wiederhergestellt.
+- **Was ersetzt wird (Dateien):** „Alles Persönliche“ (Automatik) oder „Nur bestimmte Begriffe“, z. B. `Alfred, Projekt Phoenix`. Im Begriffs-Modus wird nur genau das ersetzt, im Inhalt und im Dateinamen, ohne Gross-/Kleinschreibung zu beachten. Idee aus der Community (Berthold M.).
+- **Excel:** Zellen werden einzeln geprüft; Personen-Spalten erkennt Tarnkappe über die echte Tabellenstruktur. Eine Spalte „Name“ zählt nur als Personenspalte, wenn darin auch bekannte Vornamen stehen, damit Länder, Orte oder Anlagennamen stehen bleiben.
+- **Rechtsklick im Finder (Schnellaktion):** im Bereich Dateien einmal „Einrichten“ klicken. Danach Rechtsklick auf eine Datei → Schnellaktionen → „Mit Tarnkappe anonymisieren“: der Text (Text, RTF, Word inkl. .doc/.odt, Excel, PowerPoint, PDF) kommt anonymisiert in die Zwischenablage, mit Mitteilung. Technisch ein Automator-Ablauf in `~/Library/Services`, der nur den Dateipfad als Auftrag an die laufende App übergibt und Tarnkappe bei Bedarf im Hintergrund startet. „Entfernen“ legt ihn in den Papierkorb. Idee aus der Community (Berthold M.).
 - **Zuordnungen:** nur im Arbeitsspeicher, automatisch vergessen nach 1–24 h oder beim Beenden.
 
 ## Clipboard-Manager

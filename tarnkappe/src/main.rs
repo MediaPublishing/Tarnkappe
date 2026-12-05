@@ -10,6 +10,7 @@ mod onboarding;
 mod icon;
 mod llm;
 mod platform;
+mod quick;
 mod tray;
 mod ui;
 mod vault;
@@ -49,6 +50,14 @@ impl App {
         ui::apply_style(&cc.egui_ctx);
         let live = screenshot.is_none();
         let settings = if live { AppSettings::load() } else { AppSettings::default() };
+        let mut settings = settings;
+        // Nur für Bildschirmfotos: TARNKAPPE_QA_FILE_TERMS=<Begriffe> zeigt den Modus "Nur bestimmte Begriffe"
+        if !live {
+            if let Ok(t) = std::env::var("TARNKAPPE_QA_FILE_TERMS") {
+                settings.file_only_terms = true;
+                settings.file_terms = t;
+            }
+        }
         let mut sh = Shared::new(settings, live);
         // Erster Start: Schutz ist an, damit der echte Test mit ChatGPT sofort klappt
         if live && !sh.settings.onboarded {

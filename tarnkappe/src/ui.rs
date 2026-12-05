@@ -951,10 +951,43 @@ fn files_view(ui: &mut Ui, _st: &mut UiState, sh: &mut Shared, hovering: bool, s
         ui.painter().extend(s);
     }
     icon_tile(ui, rect.center() - vec2(0.0, 30.0), Icon::Doc, BLUE, 40.0);
-    ui.painter().text(rect.center() + vec2(0.0, 12.0), egui::Align2::CENTER_CENTER, if hovering { "Loslassen" } else { "Dateien hierher ziehen" }, FontId::proportional(15.0), p().text);
+    ui.painter().text(rect.center() + vec2(0.0, 12.0), egui::Align2::CENTER_CENTER, if hovering { "Loslassen" } else { "Dateien oder Ordner hierher ziehen" }, FontId::proportional(15.0), p().text);
     ui.painter().text(rect.center() + vec2(0.0, 34.0), egui::Align2::CENTER_CENTER, "Word, Excel, PowerPoint, PDF, Text, CSV, E-Mail", FontId::proportional(12.0), p().muted);
     ui.add_space(6.0);
-    muted(ui, "Du bekommst eine anonymisierte Kopie zum Hochladen. Ein KI-Ergebnis mit Platzhaltern wird wieder zum Original.");
+    muted(ui, "Du bekommst eine anonymisierte Kopie zum Hochladen. Ein KI-Ergebnis mit Platzhaltern wird wieder zum Original. Bei Ordnern entsteht ein Ordner mit derselben Struktur.");
+
+    section(ui, "Was ersetzt wird");
+    group(ui, |ui| {
+        let mut scope = if sh.settings.file_only_terms { "terms".to_string() } else { "auto".to_string() };
+        let sub = if sh.settings.file_only_terms {
+            "Nur deine Begriffe werden ersetzt, im Inhalt und im Dateinamen. Alles andere bleibt, wie es ist."
+        } else {
+            "Namen, Adressen, E-Mails, Telefonnummern und mehr werden automatisch erkannt."
+        };
+        row(ui, "Bei Dateien und Ordnern", sub, 290.0, |ui| {
+            segmented(ui, &mut scope, &[("terms", "Nur bestimmte Begriffe"), ("auto", "Alles Persönliche")]);
+        });
+        sh.settings.file_only_terms = scope == "terms";
+        if sh.settings.file_only_terms {
+            sep(ui);
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                ui.add_space(14.0);
+                ui.add(egui::TextEdit::singleline(&mut sh.settings.file_terms).hint_text("z. B. Alfred, Projekt Phoenix, Muster AG").desired_width(ui.available_width() - 14.0));
+            });
+            ui.add_space(4.0);
+            let n = sh.settings.file_term_list().len();
+            ui.horizontal(|ui| {
+                ui.add_space(14.0);
+                if n == 0 {
+                    chip(ui, "Noch kein Begriff: Dateien würden unverändert kopiert", AMBER);
+                } else {
+                    muted(ui, format!("{} · durch Komma trennen · Gross- und Kleinschreibung egal", core::plural(n, "Begriff", "Begriffe")));
+                }
+            });
+            ui.add_space(8.0);
+        }
+    });
 
     section(ui, "Ablage-Ordner");
     group(ui, |ui| {
@@ -970,6 +1003,32 @@ fn files_view(ui: &mut Ui, _st: &mut UiState, sh: &mut Shared, hovering: bool, s
             }
         });
     });
+
+    section(ui, "Rechtsklick im Finder");
+    group(ui, |ui| {
+        let on = crate::quick::installed();
+        let sub = if on {
+            "Eingerichtet: Rechtsklick auf eine Datei → Schnellaktionen → »Mit Tarnkappe anonymisieren«. Der Text kommt anonymisiert in die Zwischenablage."
+        } else {
+            "Rechtsklick auf eine Text-, Word-, Excel-, PowerPoint- oder PDF-Datei legt ihren Text anonymisiert in die Zwischenablage."
+        };
+        row(ui, "Schnellaktion »Mit Tarnkappe anonymisieren«", sub, 200.0, |ui| {
+            if on {
+                if secondary(ui, "Entfernen").clicked() {
+                    match crate::quick::uninstall() {
+                        Ok(()) => sh.log(LogKind::Info, "Schnellaktion entfernt (liegt im Papierkorb)"),
+                        Err(e) => sh.log(LogKind::Warn, format!("Schnellaktion: {e}")),
+                    }
+                }
+            } else if primary(ui, "Einrichten").clicked() {
+                match crate::quick::install() {
+                    Ok(()) => sh.log(LogKind::Info, "Schnellaktion im Finder eingerichtet"),
+                    Err(e) => sh.log(LogKind::Warn, format!("Schnellaktion: {e}")),
+                }
+            }
+        });
+    });
+    muted(ui, "Wie bei jeder Kopie gilt danach die Automatik: In KI-Apps fügst du die anonymisierte Fassung ein, in anderen Apps die Originale. Erscheint der Eintrag nicht, in den Systemeinstellungen unter Tastatur → Tastaturkurzbefehle → Dienste einschalten.");
 
     section(ui, "Verarbeitet");
     let mut copy: Option<std::path::PathBuf> = None;
@@ -995,12 +1054,13 @@ fn files_view(ui: &mut Ui, _st: &mut UiState, sh: &mut Shared, hovering: bool, s
                     if secondary(ui, "Zeigen").clicked() {
                         platform::reveal_path(out);
                     }
-                    if secondary(ui, "Kopieren").on_hover_text("Datei in die Zwischenablage, dann im Chat Cmd+V").clicked() {
+                    if !out.is_dir() && secondary(ui, "Kopieren").on_hover_text("Datei in die Zwischenablage, dann im Chat Cmd+V").clicked() {
                         copy = Some(out.clone());
                     }
                 }
                 match (f.ok, f.mode) {
                     (false, _) => chip(ui, "Fehler", RED),
+                    (true, Mode::Anonymize) if f.output.is_none() => chip(ui, "in Zwischenablage", VIOLET),
                     (true, Mode::Anonymize) => chip(ui, "anonymisiert", VIOLET),
                     (true, Mode::Restore) => chip(ui, "wiederhergestellt", ACCENT),
                 }

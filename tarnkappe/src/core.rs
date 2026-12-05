@@ -72,6 +72,10 @@ pub struct AppSettings {
     pub hotkeys: bool,
     pub forget_hours: u32,
     pub watch_folder: bool,
+    /// Dateien: nur die Begriffe aus `file_terms` ersetzen statt alles Persönliche
+    pub file_only_terms: bool,
+    /// Dateien: Begriffe, durch Komma oder Zeile getrennt (z. B. "Alfred, Müller AG")
+    pub file_terms: String,
     pub onboarded: bool,
     /// Optional: lokale KI (Ollama / LM Studio) ergänzt die Erkennung
     pub local_ai: bool,
@@ -122,6 +126,8 @@ impl Default for AppSettings {
             hotkeys: true,
             forget_hours: 12,
             watch_folder: true,
+            file_only_terms: false,
+            file_terms: String::new(),
             onboarded: false,
             local_ai: false,
             local_ai_model: String::new(),
@@ -147,6 +153,11 @@ pub fn drop_root() -> PathBuf {
 }
 
 impl AppSettings {
+    /// Begriffe für "Nur bestimmte Begriffe" (Dateien)
+    pub fn file_term_list(&self) -> Vec<String> {
+        self.file_terms.split([',', ';', '\n']).map(|t| t.trim().to_string()).filter(|t| t.chars().count() >= 2).collect()
+    }
+
     pub fn load() -> Self {
         let mut s: AppSettings = std::fs::read_to_string(data_dir().join("settings.json"))
             .ok()
@@ -378,13 +389,13 @@ impl Shared {
 
     pub fn mask_text(&mut self, text: &str) -> vault::MaskOutcome {
         let (k, c, a, x) = self.vs();
-        let s = vault::Settings { enabled: &k, custom_terms: &c, allow_terms: &a, extra: &x };
+        let s = vault::Settings { enabled: &k, custom_terms: &c, allow_terms: &a, extra: &x, use_known: true };
         self.vault.mask(text, &s)
     }
 
     pub fn analyze(&self, text: &str) -> Vec<crate::detect::Span> {
         let (k, c, a, x) = self.vs();
-        let s = vault::Settings { enabled: &k, custom_terms: &c, allow_terms: &a, extra: &x };
+        let s = vault::Settings { enabled: &k, custom_terms: &c, allow_terms: &a, extra: &x, use_known: true };
         self.vault.analyze(text, &s)
     }
 
@@ -830,6 +841,13 @@ pub fn start_background(shared: SharedRef) {
         .spawn(move || crate::files::watch_loop(s3))
         .ok();
 
+    // Schnellaktion im Finder (Rechtsklick → Mit Tarnkappe anonymisieren)
+    let s7 = shared.clone();
+    std::thread::Builder::new()
+        .name("quick-action".into())
+        .spawn(move || crate::quick::watch_loop(s7))
+        .ok();
+
     // Einfüge-Wächter
     let want_guard = shared.lock().unwrap().settings.paste_guard;
     if want_guard {
@@ -1094,12 +1112,13 @@ pub fn clip_status(sh: &Shared) -> (String, String) {
 }
 
 
+/// Tests mit der Test-Zwischenablage laufen nacheinander (gemeinsame Umgebungsvariable).
+#[cfg(test)]
+pub static PB_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 #[cfg(all(test, target_os = "macos"))]
 mod tests {
     use super::*;
-
-    /// Tests mit der Test-Zwischenablage laufen nacheinander (gemeinsame Umgebungsvariable).
-    static PB_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     #[test]
     fn local_ai_adds_names_rules_miss() {

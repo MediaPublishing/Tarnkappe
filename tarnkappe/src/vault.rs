@@ -77,6 +77,8 @@ pub struct Settings<'a> {
     pub allow_terms: &'a [String],
     /// Zusätzliche Funde der lokalen KI
     pub extra: &'a [(String, Kind)],
+    /// Früher anonymisierte Werte wiederfinden (aus bei "nur bestimmte Begriffe")
+    pub use_known: bool,
 }
 
 impl Vault {
@@ -147,7 +149,7 @@ impl Vault {
 
     /// Nur erkennen, nichts speichern (für die Vorschau).
     pub fn analyze(&self, text: &str, s: &Settings) -> Vec<Span> {
-        let mut known = self.known_values();
+        let mut known = if s.use_known { self.known_values() } else { Vec::new() };
         known.extend(s.extra.iter().cloned());
         let opt = DetectOptions { enabled: s.enabled, custom_terms: s.custom_terms, allow_terms: s.allow_terms, known: &known };
         // bereits vorhandene Platzhalter nie anfassen
@@ -301,7 +303,7 @@ mod tests {
     #[test]
     fn sample_roundtrip() {
         let (k, c, a) = settings();
-        let s = Settings { enabled: &k, custom_terms: &c, allow_terms: &a, extra: &[] };
+        let s = Settings { enabled: &k, custom_terms: &c, allow_terms: &a, extra: &[], use_known: true };
         let mut v = Vault::default();
         let text = crate::ui::SAMPLE;
         let m = v.mask(text, &s);
@@ -323,7 +325,7 @@ mod tests {
     fn more_cases() {
         let (k, c, a) = settings();
         let custom = vec!["Projekt Phoenix".to_string()];
-        let s = Settings { enabled: &k, custom_terms: &custom, allow_terms: &a, extra: &[] };
+        let s = Settings { enabled: &k, custom_terms: &custom, allow_terms: &a, extra: &[], use_known: true };
         let _ = c;
         let mut v = Vault::default();
         let text = "Sehr geehrter Herr Müller\n\nAm 01.12.2026 um 14:00 treffen wir uns. Projekt Phoenix ist vertraulich.\nTel: 044 123 45 67, AHV 756.1234.5678.97, geb. 12.03.1985\nKarte 4111 1111 1111 1111, Server 192.168.1.20\nIm Jahr 2026 Umsatz steigern.\n\nMit freundlichen Grüssen\nPeter Meier\nMusterweg 5\n3000 Bern";
@@ -350,7 +352,7 @@ mod table_tests {
     fn table_of_people() {
         let k: HashSet<Kind> = Kind::ALL.iter().copied().filter(|k| k.default_on()).collect();
         let (c, a) = (vec![], vec![]);
-        let s = Settings { enabled: &k, custom_terms: &c, allow_terms: &a, extra: &[] };
+        let s = Settings { enabled: &k, custom_terms: &c, allow_terms: &a, extra: &[], use_known: true };
         let mut v = Vault::default();
         let m = v.mask(TABLE, &s);
         println!("{}", m.text);
@@ -386,7 +388,7 @@ mod dach_tests {
     fn german_ids_and_formats() {
         let k: HashSet<Kind> = Kind::ALL.iter().copied().filter(|k| k.default_on()).collect();
         let (c, a) = (vec![], vec![]);
-        let s = Settings { enabled: &k, custom_terms: &c, allow_terms: &a, extra: &[] };
+        let s = Settings { enabled: &k, custom_terms: &c, allow_terms: &a, extra: &[], use_known: true };
         let mut v = Vault::default();
         let text = "Steuer-ID: 86095742719\nSteuernummer: 21/815/08150\nUSt-IdNr. DE123456789\nRentenversicherungsnummer 65 170839 J 003\nKrankenversichertennummer A123456780\nSVNR (AT) 1237 010180\nAHV 756.1234.5678.97\nTel. (030) 1234567, mobil 0171 2345678, +49 30 12345678\nSchillerstraße 5, 80331 München\nBestellt am 01.12.2026, Auftrag 4711, 3 Stück.";
         let m = v.mask(text, &s);
