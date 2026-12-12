@@ -316,8 +316,9 @@ pub struct Shared {
     /// Zusätzliche Funde der lokalen KI (werden überall wiedererkannt)
     pub ai_hints: Vec<(String, Kind)>,
     pub llm: LlmState,
-    /// Text, den die lokale KI prüfen soll (Kopie-Nr., Text)
-    pub llm_queue: Option<(u64, String)>,
+    // Nur die Nummer vormerken, keine zweite Klartextkopie.
+    llm_queue: Option<u64>,
+    pub(crate) llm_epoch: u64,
     pub clip_seq: u64,
     /// Fenster ist zu (App läuft in der Menüleiste)
     pub window_hidden: bool,
@@ -375,6 +376,7 @@ impl Shared {
             ai_hints: vec![],
             llm: LlmState::default(),
             llm_queue: None,
+            llm_epoch: 0,
             clip_seq: 0,
             window_hidden: false,
             front_was_own: false,
@@ -408,6 +410,58 @@ impl Shared {
         let (k, c, a, x) = self.vs();
         let s = vault::Settings { enabled: &k, custom_terms: &c, allow_terms: &a, extra: &x, use_known: true };
         self.vault.analyze(text, &s)
+    }
+
+    pub fn cancel_ai(&mut self) {
+        self.llm_queue = None;
+        self.llm_epoch += 1;
+    }
+
+    pub fn set_protection(&mut self, on: bool) {
+        let resuming = on && !self.settings.protection_on;
+        self.settings.protection_on = on;
+        if resuming && self.live {
+            let cc = platform::change_count();
+            if cc != self.last_cc {
+                // Pausierte Kopien beim Fortsetzen nur mit den festen Regeln schützen.
+                self.last_cc = cc;
+                ingest(self, false);
+            }
+        } else if !on {
+            self.cancel_ai();
+            if self.live && self.zone != Zone::Off && platform::change_count() == self.last_cc {
+                enforce(self, Zone::Normal);
+            }
+        }
+    }
+
+    pub fn forget(&mut self, token: Option<&str>) {
+        match token {
+            Some(t) => self.vault.remove(t),
+            None => self.vault.clear(),
+        }
+        self.invalidate_restoration();
+    }
+
+    fn invalidate_restoration(&mut self) {
+        self.cancel_ai();
+        self.ai_hints.clear();
+        // Eine bereits berechnete Rückfassung kann vergessene Originale enthalten.
+        // Nur die aktuelle Zwischenablage mit den verbleibenden Zuordnungen neu lesen.
+        if self.clip.take().is_some() && self.live && self.last_cc == platform::change_count() {
+            ingest(self, false);
+        }
+    }
+
+    fn request_source(&self, id: u64, epoch: u64) -> Option<&str> {
+        let clip = self.clip.as_ref()?;
+        if clip.id != id || !self.settings.protection_on || !self.settings.local_ai
+            || self.suspended() || self.zone == Zone::Off || self.llm_epoch != epoch
+            || (self.live && self.last_cc != platform::change_count())
+        {
+            return None;
+        }
+        clip.source.as_deref()
     }
 
     /// Ist die lokale KI eingeschaltet und erreichbar?
@@ -497,7 +551,8 @@ fn plain_of(s: &Snapshot) -> String {
 }
 
 /// Neue Zwischenablage übernehmen und Fassungen berechnen.
-fn ingest(sh: &mut Shared) {
+fn ingest(sh: &mut Shared, automatic: bool) {
+    sh.llm_queue = None;
     sh.clip = None;
     sh.clip_ignored = None;
     let types = platform::types();
@@ -536,8 +591,10 @@ fn ingest(sh: &mut Shared) {
     sh.clip_seq += 1;
     let id = sh.clip_seq;
     // Optional: lokale KI prüft den Klartext im Hintergrund (nur Kopien aus normalen Apps)
-    if !has_tokens && sh.llm_ready().is_some() && restored_text.len() <= 15000 {
-        sh.llm_queue = Some((id, restored_text.clone()));
+    if automatic && sh.settings.protection_on && sh.zone == Zone::Normal
+        && !has_tokens && unknown == 0 && restored_text.len() <= 15000 && sh.llm_ready().is_some()
+    {
+        sh.llm_queue = Some(id);
     }
     let current = if has_tokens {
         if n_masked == 0 { Form::Ai } else { Form::Raw }
@@ -604,17 +661,14 @@ pub fn tick(sh: &mut Shared) {
     if !sh.live {
         return;
     }
-    if sh.suspended() {
+    if sh.suspended() || !sh.settings.protection_on {
         return;
     }
     let cc = platform::change_count();
     if cc != sh.last_cc {
         sh.last_cc = cc;
-        ingest(sh);
+        ingest(sh, true);
         sh.repaint();
-    }
-    if !sh.settings.protection_on {
-        return;
     }
     enforce(sh, sh.zone);
 }
@@ -743,11 +797,12 @@ pub fn start_background(shared: SharedRef) {
                     let mut sh = s1.lock().unwrap();
                     update_front(&mut sh);
                     tick(&mut sh);
-                    if let Some((id, text)) = sh.llm_queue.take() {
-                        if let Some((srv, model)) = sh.llm_ready() {
+                    if !sh.llm.busy && let Some(id) = sh.llm_queue.take() {
+                        let epoch = sh.llm_epoch;
+                        if sh.request_source(id, epoch).is_some() && let Some((srv, model)) = sh.llm_ready() {
                             sh.llm.busy = true;
                             let s = s1.clone();
-                            std::thread::spawn(move || run_llm(s, srv, model, id, text));
+                            std::thread::spawn(move || run_llm(s, srv, model, id, epoch));
                         }
                     }
                     if last_expire.elapsed() > Duration::from_secs(60) {
@@ -756,6 +811,7 @@ pub fn start_background(shared: SharedRef) {
                         if h > 0 {
                             let n = sh.vault.expire(Duration::from_secs(h as u64 * 3600));
                             if n > 0 {
+                                sh.invalidate_restoration();
                                 sh.log(LogKind::Info, format!("{} nach {h} h vergessen", plural(n, "Zuordnung", "Zuordnungen")));
                             }
                         }
@@ -975,13 +1031,15 @@ pub fn install_update(shared: SharedRef, info: crate::updater::ReleaseInfo) {
 pub fn paste_variant(shared: SharedRef, want_original: bool) {
     std::thread::spawn(move || {
         let mut before_off: Option<Snapshot> = None;
+        let written;
         {
             let mut sh = shared.lock().unwrap();
+            if sh.suspended() { return; }
             update_front(&mut sh);
             let cc = platform::change_count();
             if cc != sh.last_cc {
                 sh.last_cc = cc;
-                ingest(&mut sh);
+                ingest(&mut sh, false);
             }
             if !want_original {
                 ensure_ai(&mut sh);
@@ -996,7 +1054,8 @@ pub fn paste_variant(shared: SharedRef, want_original: bool) {
                 before_off = platform::read_snapshot();
             }
             sh.suspend_until = Some(Instant::now() + Duration::from_millis(900));
-            sh.last_cc = platform::write(&snap, true);
+            written = platform::write(&snap, true);
+            sh.last_cc = written;
             if let Some(c) = sh.clip.as_mut() {
                 c.current = Form::Raw;
             }
@@ -1009,10 +1068,12 @@ pub fn paste_variant(shared: SharedRef, want_original: bool) {
             }
         }
         std::thread::sleep(Duration::from_millis(60));
-        let ok = platform::post_paste();
+        let ok = platform::change_count() == written && platform::post_paste();
         std::thread::sleep(Duration::from_millis(450));
         let mut sh = shared.lock().unwrap();
         sh.suspend_until = None;
+        // Während des Kürzels neu kopierter Text hat Vorrang.
+        if sh.last_cc != written || platform::change_count() != written { return; }
         if !ok {
             sh.log(LogKind::Warn, "Einfügen nicht möglich: Bedienungshilfen-Freigabe fehlt");
         }
@@ -1032,10 +1093,23 @@ pub fn paste_variant(shared: SharedRef, want_original: bool) {
 }
 
 /// Lokale KI befragen und Ergebnis in die aktuelle Kopie einarbeiten.
-fn run_llm(shared: SharedRef, srv: crate::llm::Server, model: String, id: u64, text: String) {
+fn run_llm(shared: SharedRef, srv: crate::llm::Server, model: String, id: u64, epoch: u64) {
+    let text = {
+        let mut sh = shared.lock().unwrap();
+        let Some(source) = sh.request_source(id, epoch) else {
+            sh.llm.busy = false;
+            sh.repaint();
+            return;
+        };
+        source.to_owned()
+    };
     let res = crate::llm::find(&srv, &model, &text);
     let mut sh = shared.lock().unwrap();
     sh.llm.busy = false;
+    if sh.request_source(id, epoch).is_none() {
+        sh.repaint();
+        return;
+    }
     match res {
         Ok((found, took)) => {
             sh.llm.error = None;
@@ -1068,6 +1142,7 @@ pub fn apply_hints(sh: &mut Shared, id: u64, extra: usize) {
         let snap = Snapshot::plain(&m.text);
         let transient = sh.settings.mark_transient;
         if sh.live {
+            if platform::change_count() != sh.last_cc { return; }
             sh.last_cc = platform::write(&snap, transient);
         }
         if let Some(c) = sh.clip.as_mut() {
@@ -1092,7 +1167,7 @@ pub fn manual_mask_clipboard(sh: &mut Shared) {
     let cc = platform::change_count();
     if cc != sh.last_cc {
         sh.last_cc = cc;
-        ingest(sh);
+        ingest(sh, false);
     }
     ensure_ai(sh);
     match sh.clip.as_ref().and_then(|c| c.ai.clone().map(|a| (a, c.n_masked, c.mask_summary.clone()))) {
@@ -1113,7 +1188,7 @@ pub fn manual_restore_clipboard(sh: &mut Shared) {
     let cc = platform::change_count();
     if cc != sh.last_cc {
         sh.last_cc = cc;
-        ingest(sh);
+        ingest(sh, false);
     }
     match sh.clip.as_ref().map(|c| (c.normal.clone(), c.current)) {
         Some((n, cur)) if cur != Form::Normal => {
@@ -1265,6 +1340,116 @@ mod tests {
         assert_eq!(s.ai_apps[0].mode, AppMode::Ai);
         assert_eq!(s.ai_apps[1].mode, AppMode::Normal, "ausgeschaltete KI-App = Originale");
         assert_eq!(s.other_apps, AppMode::Normal);
+    }
+
+    #[test]
+    fn astra_custom_does_not_shorten_email() {
+        let mut sh = Shared::new(AppSettings::default(), false);
+        sh.settings.custom_terms = vec!["example".into()];
+        let input = "Übung: nordlicht@example.org";
+        let masked = sh.mask_text(input).text;
+        assert_eq!(masked, "Übung: [EMAIL_1]");
+        assert_eq!(sh.vault.restore(&masked).0, input);
+    }
+
+    fn synthetic_session() -> Shared {
+        unsafe { std::env::set_var("TARNKAPPE_PASTEBOARD", "ch.tarnkappe.test") };
+        let mut sh = Shared::new(AppSettings::default(), true);
+        sh.settings.local_ai = true;
+        sh.llm.servers.push(crate::llm::Server {
+            provider: crate::llm::Provider::Ollama, port: 0, models: vec!["test".into()],
+        });
+        assert!(sh.llm_ready().is_some());
+        sh
+    }
+
+    #[test]
+    fn astra_only_normal_copies_reach_queue() {
+        let _g = PB_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let mut sh = synthetic_session();
+        for (zone, on) in [(Zone::Normal, true), (Zone::Normal, false), (Zone::Off, true), (Zone::Ai, true)] {
+            sh.zone = zone;
+            sh.set_protection(on);
+            platform::write(&Snapshot::plain("Testkopie"), false);
+            tick(&mut sh);
+            assert_eq!(sh.llm_queue.is_some(), on && zone == Zone::Normal, "{zone:?}, Schutz {on}");
+        }
+    }
+
+    #[test]
+    fn astra_ignored_copy_cancels_queue() {
+        let _g = PB_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let mut sh = synthetic_session();
+        platform::write(&Snapshot::plain("Testkopie"), false);
+        tick(&mut sh);
+        assert!(sh.llm_queue.is_some());
+        platform::write(&Snapshot::plain("  "), false);
+        tick(&mut sh);
+        assert!(sh.llm_queue.is_none());
+    }
+
+    #[test]
+    fn astra_forget_prevents_cached_restore() {
+        let _g = PB_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let mut sh = synthetic_session();
+        platform::write(&Snapshot::plain("nordlicht@example.org"), false);
+        sh.zone = Zone::Ai;
+        tick(&mut sh);
+        let masked = platform::read_snapshot().unwrap();
+        assert_eq!(masked.text().unwrap(), "[EMAIL_1]");
+        sh.forget(None);
+        sh.zone = Zone::Normal;
+        tick(&mut sh);
+        assert_eq!(platform::read_snapshot().unwrap().text(), masked.text());
+    }
+
+    #[test]
+    fn astra_phone_keeps_next_line_and_version() {
+        let mut sh = Shared::new(AppSettings::default(), false);
+        let input = "Tel: 1234567\n2026 Version 0.2.4";
+        assert_eq!(sh.mask_text(input).text, "Tel: [TELEFON_1]\n2026 Version 0.2.4");
+    }
+
+    #[test]
+    fn astra_resume_and_late_requests() {
+        let _g = PB_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let mut sh = synthetic_session();
+        platform::write(&Snapshot::plain("Erste Kopie"), false);
+        tick(&mut sh);
+        let id = sh.llm_queue.unwrap();
+        let epoch = sh.llm_epoch;
+        assert!(sh.request_source(id, epoch).is_some());
+        platform::write(&Snapshot::plain("Zweite Kopie"), false);
+        assert!(sh.request_source(id, epoch).is_none());
+        sh.set_protection(false);
+        platform::write(&Snapshot::plain("Pause test@example.org"), false);
+        tick(&mut sh);
+        sh.set_protection(true);
+        tick(&mut sh);
+        assert!(sh.request_source(id, epoch).is_none());
+        assert!(sh.llm_queue.is_none());
+        sh.zone = Zone::Ai;
+        tick(&mut sh);
+        assert_eq!(platform::read_snapshot().unwrap().text().unwrap(), "Pause [EMAIL_1]");
+    }
+
+    #[test]
+    fn astra_forget_one_keeps_other_mapping() {
+        let _g = PB_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let mut sh = synthetic_session();
+        platform::write(&Snapshot::plain("eins@example.org + zwei@example.org"), false);
+        tick(&mut sh);
+        let id = sh.llm_queue.unwrap();
+        let epoch = sh.llm_epoch;
+        sh.zone = Zone::Ai;
+        tick(&mut sh);
+        sh.add_hints(vec![("Nordlicht".into(), Kind::Company)]);
+        sh.forget(Some("[EMAIL_1]"));
+        assert!(sh.ai_hints.is_empty());
+        assert!(sh.request_source(id, epoch).is_none());
+        sh.zone = Zone::Normal;
+        tick(&mut sh);
+        assert_eq!(platform::read_snapshot().unwrap().text().unwrap(), "[EMAIL_1] + zwei@example.org");
     }
 
     #[test]

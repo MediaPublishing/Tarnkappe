@@ -716,10 +716,7 @@ fn short_model(m: &str) -> String {
 }
 
 pub(crate) fn set_protection(sh: &mut Shared, on: bool) {
-    sh.settings.protection_on = on;
-    if !on {
-        core::enforce(sh, core::Zone::Normal);
-    }
+    sh.set_protection(on);
     sh.log(LogKind::Info, if on { "Schutz eingeschaltet" } else { "Schutz pausiert, Zwischenablage bleibt unverändert" });
 }
 
@@ -1171,14 +1168,13 @@ fn vault_view(ui: &mut Ui, st: &mut UiState, sh: &mut Shared) {
         });
         ui.add_space(8.0);
         if let Some(t) = remove {
-            sh.vault.remove(&t);
+            sh.forget(Some(&t));
         }
     });
     if sh.vault.len() > 0 {
         ui.add_space(10.0);
         if ui.add(egui::Button::new(RichText::new("Alle vergessen").color(RED)).fill(p().button)).clicked() {
-            sh.vault.clear();
-            sh.ai_hints.clear();
+            sh.forget(None);
             sh.log(LogKind::Info, "Alle Zuordnungen vergessen");
         }
     }
@@ -1374,6 +1370,10 @@ pub(crate) fn local_ai_section(ui: &mut Ui, sh: &mut Shared) {
         row(ui, "Mit lokaler KI genauer erkennen", &sub, 60.0, |ui| {
             let before = sh.settings.local_ai;
             toggle(ui, &mut sh.settings.local_ai, 1.0);
+            if before && !sh.settings.local_ai {
+                sh.cancel_ai();
+                sh.ai_hints.clear();
+            }
             if !before && sh.settings.local_ai {
                 sh.llm.rescan = true;
             }

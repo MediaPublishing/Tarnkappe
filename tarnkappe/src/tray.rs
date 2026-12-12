@@ -63,13 +63,9 @@ impl Tray {
         MenuEvent::set_event_handler(Some(Arc::new(move |e: MenuEvent| {
             let Ok(mut s) = sh.lock() else { return };
             if e.id == ids.0 {
-                s.settings.protection_on = !s.settings.protection_on;
-                let on = s.settings.protection_on;
+                let on = !s.settings.protection_on;
+                s.set_protection(on);
                 s.log(LogKind::Info, if on { "Schutz eingeschaltet (Menüleiste)" } else { "Schutz pausiert (Menüleiste)" });
-                if !on {
-                    // Beim Ausschalten Originale zurücklegen
-                    core::enforce(&mut s, core::Zone::Normal);
-                }
             } else if e.id == ids.1 {
                 core::manual_mask_clipboard(&mut s);
             } else if e.id == ids.2 {
@@ -78,7 +74,7 @@ impl Tray {
                 s.show_window = true;
                 s.repaint();
             } else if e.id == ids.4 {
-                s.vault.clear();
+                s.forget(None);
                 s.log(LogKind::Info, "Alle Zuordnungen vergessen");
             } else if e.id == ids.5 {
                 // Originale zurücklegen, dann beenden

@@ -1129,7 +1129,7 @@ pub fn detect(text: &str, opt: &DetectOptions) -> Vec<Span> {
             }
         }
         // "Tel: 123 45 67" o. ä.
-        for cap in rx!(r"(?i)\b(?:tel|telefon|phone|mobile?|natel|handy|fax)\.?\s*:?\s*(\+?[\d][\d\s./()-]{6,20}\d)").captures_iter(text) {
+        for cap in rx!(r"(?i)\b(?:tel|telefon|phone|mobile?|natel|handy|fax)\.?\s*:?\s*(\+?[\d][\d\p{Zs}\t./()-]{5,20}\d)").captures_iter(text) {
             let g = cap.get(1).unwrap();
             if digit_count(g.as_str()) >= 7 {
                 push(&mut c, g.start(), g.end(), Kind::Phone);
@@ -1161,7 +1161,10 @@ pub fn detect(text: &str, opt: &DetectOptions) -> Vec<Span> {
         for cap in r.captures_iter(text) {
             let g = cap.get(1).unwrap();
             let word = g.as_str().split_whitespace().nth(1).unwrap_or("");
-            if !is_stop(word) {
+            // In Änderungslisten ist „2026 Version 0.2.4“ keine Adresse.
+            let version = word == "Version" && text[g.end()..].trim_start_matches([' ', '\t'])
+                .starts_with(|c: char| c.is_ascii_digit());
+            if !is_stop(word) && !version {
                 push(&mut c, g.start(), g.end(), Kind::City);
             }
         }
@@ -1184,7 +1187,24 @@ pub fn detect(text: &str, opt: &DetectOptions) -> Vec<Span> {
         c.retain(|s| !allow.contains(&text[s.start..s.end].trim().to_lowercase()));
     }
 
-    resolve(c)
+    // Eigene Begriffe dürfen reguläre Treffer erweitern, aber nie verkürzen.
+    let (custom, rules): (Vec<_>, Vec<_>) = c.into_iter().partition(|s| s.kind == Kind::Custom);
+    let mut spans = resolve(rules);
+    if custom.is_empty() { return spans; }
+    spans.extend(custom);
+    spans.sort_by_key(|s| (s.start, std::cmp::Reverse(s.end)));
+    let mut merged: Vec<Span> = Vec::new();
+    for span in spans {
+        if let Some(last) = merged.last_mut() && span.start < last.end {
+            if span.end > last.end {
+                last.end = span.end;
+                last.kind = Kind::Custom;
+            }
+        } else {
+            merged.push(span);
+        }
+    }
+    merged
 }
 
 fn word_spans(text: &str, from: usize, max_words: usize) -> Vec<(usize, usize)> {

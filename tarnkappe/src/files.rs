@@ -151,11 +151,16 @@ fn output_name(sh: &mut Shared, path: &Path, mode: Mode, new_ext: Option<&str>, 
 fn local_ai_hints(shared: &SharedRef, text: &str, forced: Option<Mode>) {
     let ready = {
         let sh = shared.lock().unwrap();
-        if forced == Some(Mode::Restore) || sh.vault.has_tokens(text) { None } else { sh.llm_ready() }
+        if sh.settings.file_only_terms || forced == Some(Mode::Restore) || sh.vault.has_tokens(text) {
+            None
+        } else {
+            sh.llm_ready().map(|(srv, model)| (srv, model, sh.llm_epoch))
+        }
     };
-    if let Some((srv, model)) = ready {
+    if let Some((srv, model, epoch)) = ready {
         let res = crate::llm::find(&srv, &model, text);
         let mut sh = shared.lock().unwrap();
+        if !sh.settings.local_ai || sh.settings.file_only_terms || epoch != sh.llm_epoch { return; }
         match res {
             Ok((found, _)) => {
                 sh.add_hints(found);
@@ -163,6 +168,29 @@ fn local_ai_hints(shared: &SharedRef, text: &str, forced: Option<Mode>) {
             Err(e) => sh.llm.error = Some(e),
         }
     }
+}
+
+#[test]
+fn astra_file_terms_do_not_feed_global_hints() {
+    let port = crate::llm::tests::fake_ollama(r#"{"funde":[{"text":"Nordlicht","typ":"FIRMA"}]}"#);
+    let mut sh = Shared::new(Default::default(), false);
+    sh.llm.servers.push(crate::llm::probe(crate::llm::Provider::Ollama, port).unwrap());
+    sh.settings.local_ai = true;
+    sh.settings.file_only_terms = true;
+    sh.settings.file_terms = "Testcode".into();
+    let shared: SharedRef = std::sync::Arc::new(std::sync::Mutex::new(sh));
+    let text = "Testcode für Nordlicht";
+    local_ai_hints(&shared, text, Some(Mode::Anonymize));
+    {
+        let mut sh = shared.lock().unwrap();
+        assert!(sh.ai_hints.is_empty());
+        assert_eq!(vault::apply(text, &compute(&mut sh, text, Mode::Anonymize)), "[BEGRIFF_1] für Nordlicht");
+        sh.settings.file_only_terms = false;
+    }
+    local_ai_hints(&shared, text, Some(Mode::Restore));
+    assert!(shared.lock().unwrap().ai_hints.is_empty());
+    local_ai_hints(&shared, text, Some(Mode::Anonymize));
+    assert_eq!(shared.lock().unwrap().ai_hints.len(), 1);
 }
 
 /// Reiner Text aus Word, Excel oder PowerPoint (nur für die lokale KI).
@@ -460,7 +488,11 @@ fn process_one(shared: &SharedRef, path: &Path, forced: Option<Mode>, out_dir: O
             std::fs::write(&dest, out).map_err(|e| e.to_string())?;
             Ok((dest, reps.len(), mode, String::new()))
         } else if ["docx", "xlsx", "pptx"].contains(&ext.as_str()) {
-            if let Some(t) = ooxml_plain(path) {
+            let needs_text = {
+                let sh = shared.lock().unwrap();
+                !sh.settings.file_only_terms && forced != Some(Mode::Restore) && sh.llm_ready().is_some()
+            };
+            if needs_text && let Some(t) = ooxml_plain(path) {
                 local_ai_hints(shared, &t, forced);
             }
             process_ooxml(shared, path, &ext, forced, out_dir)
