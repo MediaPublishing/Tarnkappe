@@ -65,13 +65,32 @@ pub fn browser(bundle: &str) -> Option<&'static BrowserInfo> {
 
 /// URL des aktiven Tabs per AppleScript (erste Abfrage fragt einmalig um Erlaubnis).
 /// Err("not_authorized"), wenn macOS den Zugriff verweigert.
-pub fn browser_url(b: &BrowserInfo) -> Result<Option<String>, String> {
+pub fn browser_url(b: &BrowserInfo, bounded: bool) -> Result<Option<String>, String> {
     let script = if b.safari_like {
         format!("tell application \"{}\" to get URL of front document", b.script_name)
     } else {
         format!("tell application \"{}\" to get URL of active tab of front window", b.script_name)
     };
-    let out = std::process::Command::new("/usr/bin/osascript").arg("-e").arg(script).output().map_err(|e| e.to_string())?;
+    let mut cmd = std::process::Command::new("/usr/bin/osascript");
+    cmd.arg("-e").arg(script);
+    let out = if bounded {
+        // Im Event-Tap nie auf einen hängenden Browser oder einen Dialog warten.
+        use std::process::Stdio;
+        use std::time::{Duration, Instant};
+        let deadline = Instant::now() + Duration::from_millis(140);
+        let mut child = cmd.stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(|e| e.to_string())?;
+        while child.try_wait().map_err(|e| e.to_string())?.is_none() {
+            if Instant::now() >= deadline {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err("timeout".into());
+            }
+            std::thread::sleep(Duration::from_millis(3));
+        }
+        child.wait_with_output()
+    } else {
+        cmd.output()
+    }.map_err(|e| e.to_string())?;
     if !out.status.success() {
         let err = String::from_utf8_lossy(&out.stderr).to_string();
         if err.contains("-1743") || err.to_lowercase().contains("not authorized") || err.contains("nicht berechtigt") {
@@ -308,7 +327,7 @@ mod mac {
 
     /// Einfüge-Wächter: ruft `on_paste` synchron auf, bevor Cmd+V die App erreicht.
     /// Läuft in eigenem Thread; gibt Err zurück, wenn die Berechtigung fehlt.
-    pub fn start_paste_guard(on_paste: impl Fn() + Send + 'static) -> Result<(), String> {
+    pub fn start_paste_guard(on_paste: impl Fn() -> bool + Send + 'static) -> Result<(), String> {
         let (tx, rx) = std::sync::mpsc::channel();
         std::thread::Builder::new()
             .name("paste-guard".into())
@@ -333,7 +352,7 @@ mod mac {
                                 let cmd = flags.contains(CGEventFlags::CGEventFlagCommand);
                                 let other = flags.intersects(CGEventFlags::CGEventFlagControl | CGEventFlags::CGEventFlagAlternate);
                                 if code == 9 && cmd && !other && !ours {
-                                    on_paste();
+                                    if !on_paste() { return CallbackResult::Drop; }
                                 }
                             }
                             _ => {}
@@ -403,7 +422,7 @@ mod other {
     pub fn post_paste() -> bool {
         false
     }
-    pub fn start_paste_guard(_on_paste: impl Fn() + Send + 'static) -> Result<(), String> {
+    pub fn start_paste_guard(_on_paste: impl Fn() -> bool + Send + 'static) -> Result<(), String> {
         Err("Nur auf macOS verfügbar".into())
     }
 }

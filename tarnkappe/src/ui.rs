@@ -163,6 +163,7 @@ pub const TITLEBAR: f32 = 52.0;
 pub struct UiState {
     pub tab: Tab,
     /// Einführung: Schritt 0..1, None = normale Ansicht
+    pub demo: Option<usize>,
     pub onboarding: Option<usize>,
     pub ob_ai: String,
     pub ob_mail: String,
@@ -185,6 +186,9 @@ impl UiState {
     pub fn new(sh: &Shared, preview_mode: bool, tab: Tab, onboarding: Option<usize>) -> Self {
         UiState {
             tab,
+            demo: if preview_mode {
+                std::env::var("TARNKAPPE_QA_DEMO").ok().and_then(|v| v.parse().ok()).filter(|n| *n < 4)
+            } else { None },
             onboarding,
             ob_ai: String::new(),
             ob_mail: String::new(),
@@ -512,7 +516,9 @@ pub fn draw(ui: &mut Ui, st: &mut UiState, shared: &SharedRef) {
     let mut guard = shared.lock().unwrap();
     let sh: &mut Shared = &mut guard;
 
-    if st.onboarding.is_some() {
+    if st.demo.is_some() {
+        crate::demo::draw(ui, st);
+    } else if st.onboarding.is_some() {
         crate::onboarding::draw(ui, st, sh);
     } else {
         main_view(ui, st, sh, shared, hovering);
@@ -697,13 +703,12 @@ fn home(ui: &mut Ui, st: &mut UiState, sh: &mut Shared, shared: &SharedRef) {
 
     // 1) Status mit einem Schalter
     let on = sh.settings.protection_on;
-    let ai_front = sh.front.is_ai && !sh.front.app.name.is_empty();
+    let front = sh.last_other_state.as_ref().unwrap_or(&sh.front).clone();
+    let ai_front = front.is_ai && !front.app.name.is_empty();
     let sub = if !on {
-        "ChatGPT & Co. bekommen gerade deine echten Daten.".to_string()
-    } else if ai_front {
-        format!("{} ist aktiv. Eingefügt werden nur Platzhalter.", sh.front.app.name)
+        "Tarnkappe passt die Zwischenablage gerade nicht an."
     } else {
-        "Kopiere wie gewohnt. KI-Apps bekommen nur Platzhalter.".to_string()
+        "Prüfe vor dem Senden, ob alle sensiblen Stellen ersetzt sind."
     };
     Frame::new()
         .fill(p().card)
@@ -718,7 +723,7 @@ fn home(ui: &mut Ui, st: &mut UiState, sh: &mut Shared, shared: &SharedRef) {
                 ui.vertical(|ui| {
                     ui.set_max_width(ui.available_width() - 80.0);
                     ui.add_space(4.0);
-                    ui.label(RichText::new(if on { "Geschützt" } else { "Pausiert" }).size(22.0).bold().color(if on { p().text } else { AMBER }));
+                    ui.label(RichText::new(if on { "Schutz aktiv" } else { "Pausiert" }).size(22.0).bold().color(if on { p().text } else { AMBER }));
                     ui.label(RichText::new(sub).size(13.0).color(p().muted));
                 });
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -733,22 +738,29 @@ fn home(ui: &mut Ui, st: &mut UiState, sh: &mut Shared, shared: &SharedRef) {
     // 2) Nur wenn etwas fehlt: Hinweise
     issues(ui, st, sh, shared);
 
-    // 3) Jetzt
+    ui.add_space(12.0);
+    ui.horizontal(|ui| {
+        if secondary(ui, "Demo ansehen").clicked() { st.demo = Some(0); }
+        muted(ui, "Von Gmail zu ChatGPT und zurück in vier Schritten");
+    });
     section(ui, "Jetzt");
     group(ui, |ui| {
-        let app = if sh.front.app.name.is_empty() { "–".to_string() } else { sh.front.app.name.clone() };
+        let app = if front.app.name.is_empty() { "–".to_string() } else { front.app.name.clone() };
         let mut goto_apps = false;
-        let reason = sh.front.reason.clone();
-        row(ui, "Aktive App", &reason, 360.0, |ui| {
-            if !sh.front.app.name.is_empty() && ui.link(RichText::new("Regel ändern").size(12.0)).clicked() {
+        row(ui, "Letztes Ziel", &front.reason, 360.0, |ui| {
+            if !front.app.name.is_empty() && ui.link(RichText::new("Regel ändern").size(12.0)).clicked() {
                 goto_apps = true;
             }
             ui.add_space(6.0);
-            if ai_front {
+            if !on {
+                chip(ui, "Pausiert", AMBER);
+            } else if ai_front && front.reason.starts_with("Tab ") {
+                chip(ui, "Tab unbekannt", AMBER);
+            } else if ai_front {
                 chip(ui, "KI · Platzhalter", VIOLET);
-            } else if sh.front.mode == AppMode::Off && !sh.front.app.name.is_empty() {
+            } else if front.mode == AppMode::Off && !front.app.name.is_empty() {
                 chip(ui, "Nicht angefasst", AMBER);
-            } else if !sh.front.app.name.is_empty() {
+            } else if !front.app.name.is_empty() {
                 chip(ui, "Originale", p().muted);
             }
             ui.label(RichText::new(app).color(p().text).medium());
@@ -844,7 +856,7 @@ fn issues(ui: &mut Ui, st: &mut UiState, sh: &mut Shared, shared: &SharedRef) {
         let mut first = true;
         if !blocked.is_empty() {
             first = false;
-            warn_row(ui, &format!("{}: Tab-Adresse nicht lesbar", blocked.join(", ")), "Sonst erkennt Tarnkappe chatgpt.com & Co. im Browser nicht.", "Erlaubnis geben", || platform::open_automation_settings());
+            warn_row(ui, &format!("{}: Tab-Adresse nicht lesbar", blocked.join(", ")), "Bis zur Freigabe maskiert Tarnkappe vorsorglich in allen Tabs.", "Erlaubnis geben", || platform::open_automation_settings());
         }
         if needs_ax {
             if !first {
@@ -913,7 +925,9 @@ pub(crate) fn live_check(ui: &mut Ui, sh: &mut Shared) {
                     None => f.app.name.clone(),
                 };
                 ui.label(RichText::new(format!("Zuletzt: {place}")).color(p().muted));
-                if f.is_ai {
+                if f.is_ai && f.url_host.is_none() && f.reason.starts_with("Tab ") {
+                    chip(ui, "Tab unbekannt · Platzhalter", AMBER);
+                } else if f.is_ai {
                     chip(ui, "✔ KI erkannt", ACCENT);
                 } else if f.mode == AppMode::Off {
                     chip(ui, "Regel: nicht anfassen", AMBER);

@@ -143,7 +143,16 @@ pub fn data_dir() -> PathBuf {
     dirs::config_dir().unwrap_or_else(std::env::temp_dir).join("Tarnkappe")
 }
 
+#[cfg(test)]
+thread_local! {
+    pub static TEST_DROP_ROOT: std::cell::RefCell<Option<PathBuf>> = const { std::cell::RefCell::new(None) };
+}
+
 pub fn drop_root() -> PathBuf {
+    #[cfg(test)]
+    if let Some(path) = TEST_DROP_ROOT.with(|root| root.borrow().clone()) {
+        return path;
+    }
     if let Ok(p) = std::env::var("TARNKAPPE_HOME") {
         if !p.is_empty() {
             return PathBuf::from(p);
@@ -293,6 +302,7 @@ pub struct Shared {
     pub suspend_until: Option<Instant>,
     pub guard: GuardStatus,
     pub own_pid: i32,
+    browser_epoch: u64,
     pub browser_url_cache: std::collections::HashMap<String, String>,
     /// Browser → darf Tarnkappe die Tab-Adresse lesen? (false = Erlaubnis fehlt)
     pub browser_access: std::collections::HashMap<String, bool>,
@@ -352,6 +362,7 @@ impl Shared {
             suspend_until: None,
             guard: GuardStatus::Off,
             own_pid: std::process::id() as i32,
+            browser_epoch: 0,
             browser_url_cache: Default::default(),
             browser_access: Default::default(),
             last_other_state: None,
@@ -468,9 +479,9 @@ impl Shared {
                 return (other, Some(host.clone()), format!("Website {host}"));
             }
             if self.browser_access.get(&app.bundle) == Some(&false) {
-                return (other, None, "Tab nicht lesbar: Erlaubnis fehlt".into());
+                return (AppMode::Ai, None, "Tab nicht lesbar, Erlaubnis fehlt. Vorsorglich maskiert.".into());
             }
-            return (other, None, "Browser (Tab wird geprüft)".into());
+            return (AppMode::Ai, None, "Tab unbekannt, vorsorglich maskiert".into());
         }
         let why = match other {
             AppMode::Ai => "Alle anderen Apps: Anonymisieren".to_string(),
@@ -519,8 +530,8 @@ fn ingest(sh: &mut Shared) {
     let (ai, mask_source, n_masked, summary) = if spans_raw.is_empty() {
         (if has_tokens { Some(raw.clone()) } else { None }, None, 0, String::new())
     } else {
-        let spans = sh.analyze(&restored_text);
-        (None, Some(restored_text.clone()), spans.len(), summarize(&spans))
+        // Bereits maskierte Werte nie für die KI-Fassung auflösen.
+        (None, Some(raw_text.clone()), spans_raw.len(), summarize(&spans_raw))
     };
     sh.clip_seq += 1;
     let id = sh.clip_seq;
@@ -690,6 +701,10 @@ pub fn plural(n: usize, one: &str, many: &str) -> String {
 /// Aktive App bestimmen und Zone setzen.
 pub fn update_front(sh: &mut Shared) {
     let Some(app) = platform::frontmost() else { return };
+    set_front(sh, app);
+}
+
+fn set_front(sh: &mut Shared, app: FrontApp) {
     let own = app.pid == sh.own_pid;
     // Tarnkappe wurde aktiviert (Doppelklick, Dock) während das Fenster zu ist: Fenster zeigen
     if own && !sh.front_was_own && sh.window_hidden {
@@ -756,33 +771,17 @@ pub fn start_background(shared: SharedRef) {
     std::thread::Builder::new()
         .name("browser-tabs".into())
         .spawn(move || loop {
-            let target = {
+            let (target, epoch) = {
                 let sh = s2.lock().unwrap();
-                if sh.settings.detect_browser_tabs { platform::browser(&sh.front.app.bundle) } else { None }
+                (tab_target(&sh, &sh.front.app), sh.browser_epoch)
             };
             if let Some(b) = target {
-                let url = platform::browser_url(b);
+                let url = platform::browser_url(b, false);
                 let mut sh = s2.lock().unwrap();
-                match url {
-                    Ok(Some(u)) => {
-                        sh.browser_access.insert(b.bundle.to_string(), true);
-                        sh.browser_url_cache.insert(b.bundle.to_string(), u);
-                    }
-                    Ok(None) => {
-                        sh.browser_access.insert(b.bundle.to_string(), true);
-                        sh.browser_url_cache.remove(b.bundle);
-                    }
-                    Err(e) => {
-                        if e == "not_authorized" && sh.browser_access.get(b.bundle) != Some(&false) {
-                            sh.log(LogKind::Warn, "Browser: Tarnkappe darf die Tab-Adresse nicht lesen – Erlaubnis fehlt");
-                        }
-                        if e == "not_authorized" {
-                            sh.browser_access.insert(b.bundle.to_string(), false);
-                        }
-                        sh.browser_url_cache.remove(b.bundle);
-                    }
+                if sh.browser_epoch == epoch && sh.front.app.bundle == b.bundle {
+                    record_tab(&mut sh, b.bundle, url);
+                    update_front(&mut sh);
                 }
-                update_front(&mut sh);
             }
             std::thread::sleep(Duration::from_millis(350));
         })
@@ -855,18 +854,64 @@ pub fn start_background(shared: SharedRef) {
     }
 }
 
+fn tab_target(sh: &Shared, app: &FrontApp) -> Option<&'static platform::BrowserInfo> {
+    if !sh.settings.detect_browser_tabs || sh.settings.rule_for(&app.bundle).is_some() {
+        return None;
+    }
+    platform::browser(&app.bundle)
+}
+
+fn record_tab(sh: &mut Shared, bundle: &str, url: Result<Option<String>, String>) {
+    sh.browser_url_cache.remove(bundle);
+    match url {
+        Ok(url) => {
+            sh.browser_access.insert(bundle.into(), true);
+            if let Some(url) = url {
+                sh.browser_url_cache.insert(bundle.into(), url);
+            }
+        }
+        Err(e) if e == "not_authorized" => {
+            if sh.browser_access.insert(bundle.into(), false) != Some(false) {
+                sh.log(LogKind::Warn, "Tab-Adresse nicht lesbar. Erlaube den Browserzugriff in macOS.");
+            }
+        }
+        _ => {}
+    }
+}
+
+fn prepare_paste(shared: &SharedRef) -> bool {
+    let Some(app) = platform::frontmost() else { return false };
+    let (target, granted) = {
+        let sh = shared.lock().unwrap();
+        if !sh.settings.paste_guard || !sh.settings.protection_on || sh.suspended() {
+            return true;
+        }
+        (tab_target(&sh, &app), sh.browser_access.get(&app.bundle) == Some(&true))
+    };
+    // Die erste Berechtigungsabfrage bleibt beim Hintergrundthread.
+    let fresh = target.filter(|_| granted).map(|b| platform::browser_url(b, true));
+    let mut sh = shared.lock().unwrap();
+    if !sh.settings.paste_guard || !sh.settings.protection_on || sh.suspended() {
+        return true;
+    }
+    if platform::frontmost().as_ref() != Some(&app) { return false; }
+    if let Some(b) = tab_target(&sh, &app) {
+        // Späte Ergebnisse des vorherigen Hintergrundabrufs verwerfen.
+        if let Some(result) = fresh {
+            sh.browser_epoch += 1;
+            record_tab(&mut sh, b.bundle, result);
+        } else {
+            sh.browser_url_cache.remove(b.bundle);
+        }
+    }
+    set_front(&mut sh, app);
+    tick(&mut sh);
+    true
+}
+
 pub fn start_guard(shared: SharedRef) {
     let s4 = shared.clone();
-    let res = platform::start_paste_guard(move || {
-        // Läuft vor dem Einfügen: Zwischenablage sofort an die Ziel-App anpassen.
-        if let Ok(mut sh) = s4.lock() {
-            if !sh.settings.paste_guard {
-                return;
-            }
-            update_front(&mut sh);
-            tick(&mut sh);
-        }
-    });
+    let res = platform::start_paste_guard(move || prepare_paste(&s4));
     let mut sh = shared.lock().unwrap();
     sh.guard = match res {
         Ok(()) => GuardStatus::Active,
@@ -1192,6 +1237,27 @@ mod tests {
     }
 
     #[test]
+    fn browser_switches_and_unreadable_tabs() {
+        let mut sh = Shared::new(Default::default(), false);
+        let safari = FrontApp { bundle: "com.apple.Safari".into(), pid: 500, ..Default::default() };
+        for (result, expected) in [
+            (Ok(Some("https://mail.google.com/".to_owned())), AppMode::Normal),
+            (Ok(Some("https://chatgpt.com/".to_owned())), AppMode::Ai),
+            (Ok(Some("https://mail.google.com/".to_owned())), AppMode::Normal),
+            (Err("timeout".into()), AppMode::Ai),
+            (Ok(None), AppMode::Ai),
+            (Err("not_authorized".into()), AppMode::Ai),
+        ] {
+            record_tab(&mut sh, &safari.bundle, result);
+            set_front(&mut sh, safari.clone());
+            assert_eq!(sh.front.mode, expected);
+        }
+        sh.settings.detect_browser_tabs = false;
+        assert!(tab_target(&sh, &safari).is_none());
+        assert_eq!(sh.classify(&safari).0, AppMode::Normal);
+    }
+
+    #[test]
     fn old_settings_migrate() {
         let json = r#"{"ai_apps":[{"name":"ChatGPT","bundle":"com.openai.chat","enabled":true},{"name":"Claude","bundle":"com.anthropic.claudefordesktop","enabled":false}]}"#;
         let mut s: AppSettings = serde_json::from_str(json).unwrap();
@@ -1227,6 +1293,35 @@ mod tests {
         sh.zone = Zone::Normal;
         tick(&mut sh);
         assert_eq!(platform::read_snapshot().unwrap().text().unwrap(), original);
+    }
+
+    #[test]
+    fn demo_with_browser_and_private_clipboard() {
+        let _g = PB_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        unsafe { std::env::set_var("TARNKAPPE_PASTEBOARD", "ch.tarnkappe.test") };
+        let mut sh = Shared::new(Default::default(), true);
+        let browser = FrontApp { bundle: "com.apple.Safari".into(), pid: 500, ..Default::default() };
+        let visit = |sh: &mut Shared, url: &str| {
+            record_tab(sh, &browser.bundle, Ok(Some(url.into())));
+            set_front(sh, browser.clone());
+            tick(sh);
+            platform::read_snapshot().unwrap().text().unwrap()
+        };
+        let gmail = "https://mail.google.com/";
+        let chat = "https://chatgpt.com/";
+        platform::write(&Snapshot::plain(crate::demo::MAIL), false);
+        assert_eq!(visit(&mut sh, gmail), crate::demo::MAIL);
+        let masked = visit(&mut sh, chat);
+        assert!(masked.contains("[TELEFON_1]") && !masked.contains("Anna") && !masked.contains("Thomas"));
+        platform::write(&Snapshot::plain(crate::demo::REPLY), false);
+        assert_eq!(visit(&mut sh, chat), crate::demo::REPLY);
+        let mail = visit(&mut sh, gmail);
+        assert!(mail.contains("Anna Schneider") && mail.contains("Thomas") && mail.contains("0171 2345678"));
+        // Eine gemischte Antwort enthält auch eine neue Adresse.
+        platform::write(&Snapshot::plain("x[NAME_2]y und probe@example.org"), false);
+        let mixed = visit(&mut sh, chat);
+        assert_eq!(mixed, "x[NAME_2]y und [EMAIL_1]");
+        assert_eq!(visit(&mut sh, gmail), "xAnna Schneidery und probe@example.org");
     }
 
     #[test]

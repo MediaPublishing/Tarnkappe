@@ -134,13 +134,14 @@ fn copy_to_clipboard(sh: &mut Shared, text: &str) {
 
 /// Schritt 1: kopieren → in „KI“ einfügen → Antwort kopieren → in „Mail“ einfügen.
 fn step_try(ui: &mut Ui, st: &mut UiState, sh: &mut Shared) {
-    hero(ui, "Willkommen bei Tarnkappe", "Kopieren, einfügen, fertig. Deine Daten bleiben auf deinem Mac.");
-
-    let ai_done = vault_tokens_in(sh, &st.ob_ai) > 0;
-    let mail_done = !st.ob_mail.trim().is_empty() && sh.vault.unknown_tokens(&st.ob_mail).is_empty() && vault_tokens_in(sh, &st.ob_mail) == 0 && st.ob_mail.contains("0171 2345678");
+    hero(ui, "Willkommen bei Tarnkappe", "Übe mit Beispieldaten. Beim Einfügen in diese Felder wird nichts verschickt.");
+    if ui.link("Gmail und ChatGPT in der Demo ansehen").clicked() { st.demo = Some(0); }
+    ui.add_space(6.0);
+    let ai_done = practice_masked(sh, &st.ob_ai);
+    let mail_done = ai_done && practice_restored(&st.ob_mail);
 
     ui.columns(3, |c| {
-        step_card(&mut c[0], "1", "Kopieren", "Ein Prompt mit echten Kontaktdaten.", st.ob_copied, BLUE, |ui| {
+        step_card(&mut c[0], "1", "Kopieren", "Ein Prompt mit Beispieldaten.", st.ob_copied, BLUE, |ui| {
             dark_box(ui, 210.0, |ui| {
                 ui.label(RichText::new(PRACTICE_TEXT).size(12.0).color(p().text));
             });
@@ -149,6 +150,7 @@ fn step_try(ui: &mut Ui, st: &mut UiState, sh: &mut Shared) {
                 copy_to_clipboard(sh, PRACTICE_TEXT);
                 st.ob_copied = true;
                 st.toast("Kopiert. Jetzt in Feld 2 klicken und Cmd+V drücken.");
+                st.ob_answer.clear();
                 st.ob_ai.clear();
                 st.ob_mail.clear();
             }
@@ -167,11 +169,13 @@ fn step_try(ui: &mut Ui, st: &mut UiState, sh: &mut Shared) {
             }
             if ai_done {
                 ui.add_space(4.0);
-                ui::chip(ui, "✔ Nur Platzhalter", ACCENT);
+                ui::chip(ui, "✔ Beispieldaten ersetzt", ACCENT);
+            } else if !st.ob_ai.trim().is_empty() {
+                ui.label("Kopiere den ganzen Text. Prüfe auch deine Erkennungsregeln.");
             }
         });
 
-        step_card(&mut c[2], "3", "Antwort zurückholen", "Kopieren und unten einfügen:", mail_done, ACCENT, |ui| {
+        step_card(&mut c[2], "3", "Antwort zurückholen", "Beispielantwort kopieren und einfügen", mail_done, ACCENT, |ui| {
             if ai_done {
                 if st.ob_answer.is_empty() {
                     st.ob_answer = sh.mask_text(ANSWER_ORIGINAL).text;
@@ -205,7 +209,7 @@ fn step_try(ui: &mut Ui, st: &mut UiState, sh: &mut Shared) {
     ui.add_space(14.0);
     if mail_done {
         ui::card(ui, |ui| {
-            ui.label(RichText::new("✔  Geschafft: Die KI sah nur Platzhalter, in der Mail stehen wieder die echten Werte.").color(ACCENT).medium());
+            ui.label(RichText::new("✔  In der Beispielantwort stehen wieder die ursprünglichen Daten.").color(ACCENT).medium());
         });
         ui.add_space(10.0);
     }
@@ -217,8 +221,28 @@ fn step_try(ui: &mut Ui, st: &mut UiState, sh: &mut Shared) {
     });
 }
 
-fn vault_tokens_in(sh: &Shared, text: &str) -> usize {
-    sh.vault.restore_replacements(text).len()
+fn practice_masked(sh: &Shared, text: &str) -> bool {
+    let text = text.trim();
+    !text.is_empty() && ["Thomas", "0171", "2345678", "Hauptstraße", "10115", "Berlin", "Anna", "Schneider", "beispiel.de"]
+        .iter().all(|value| !text.contains(value))
+        && sh.vault.restore(text).0.replace("\r\n", "\n") == PRACTICE_TEXT
+}
+
+fn practice_restored(text: &str) -> bool {
+    text.trim().replace("\r\n", "\n") == ANSWER_ORIGINAL
+}
+
+#[test]
+fn practice_checks_the_entire_roundtrip() {
+    let mut sh = Shared::new(Default::default(), false);
+    let masked = sh.mask_text(PRACTICE_TEXT).text;
+    assert!(practice_masked(&sh, &masked), "{masked}");
+    assert!(!practice_masked(&sh, &masked.replace("[TELEFON_1]", "0171 2345678")));
+    assert!(!practice_masked(&sh, "[NAME_1]"));
+    assert!(!practice_restored("0171 2345678"));
+    assert!(!practice_restored(PRACTICE_TEXT));
+    let reply = sh.mask_text(ANSWER_ORIGINAL).text;
+    assert!(practice_restored(&sh.vault.restore(&reply).0));
 }
 
 /// Schritt 2: Wie es privat bleibt, optionale lokale KI, eine Freigabe.

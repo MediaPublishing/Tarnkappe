@@ -1,12 +1,14 @@
 # Tarnkappe
 
-[Website](https://tarnkappe.pages.dev/) · [Tarnkappe 0.2.0 herunterladen](https://github.com/MediaPublishing/Tarnkappe/releases/download/v0.2.0/Tarnkappe-0.2.0.dmg)
+[Website](https://tarnkappe.pages.dev/) · [Tarnkappe 0.2.2 herunterladen](https://github.com/MediaPublishing/Tarnkappe/releases/download/v0.2.2/Tarnkappe-0.2.2.dmg)
 
 Mac-App (Rust + egui), die persönliche Daten beim Einfügen in KI-Chats automatisch durch Platzhalter ersetzt und beim Einfügen anderswo wieder die Originalwerte einsetzt. Alles lokal, keine Cloud.
 
 ## Erster Start
 
-Installieren, öffnen, fertig: Der Schutz ist sofort an. Die Einführung hat zwei Schritte: 1. Ausprobieren (Text kopieren, in ein KI-Übungsfeld einfügen, Antwort kopieren, in ein Mail-Übungsfeld einfügen, plus Prüfung in Echtzeit mit dem echten ChatGPT), 2. Privat & fertig (wie es lokal arbeitet, optionale lokale KI, Freigabe Bedienungshilfen). Wiederholbar unter Einstellungen.
+Öffne in der Einführung oder unter **Übersicht → Demo ansehen** das [Beispiel mit Gmail und ChatGPT](https://tarnkappe.pages.dev/#so-gehts). Mit den Pfeiltasten gehst du vor und zurück. Die Demo arbeitet mit erfundenen Daten und einer vorbereiteten Antwort. Anschließend kannst du in der Einführung selbst kopieren und einfügen.
+
+Für Gmail und ChatGPT im selben unterstützten Browser muss die Tab-Erkennung aktiv sein. Erlaube Tarnkappe in macOS den Zugriff auf den Browser. Mit aktivem Einfüge-Wächter prüft Tarnkappe bei Cmd+V den Tab erneut. Ist die Adresse unbekannt, maskiert Tarnkappe in diesen Browsern vorsorglich auch auf normalen Webseiten. Eine ausdrücklich gesetzte App-Regel hat Vorrang. Prüfe den Text vor dem Senden und wechsle für die Antwort zurück zu Gmail, solange die Zuordnungen noch verfügbar sind.
 
 ## Mac-Verhalten
 

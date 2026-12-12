@@ -778,7 +778,7 @@ mod tests {
         let tmp = std::env::temp_dir().join(format!("tarnkappe-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&tmp);
         std::fs::create_dir_all(&tmp).unwrap();
-        unsafe { std::env::set_var("TARNKAPPE_HOME", tmp.join("home")) };
+        crate::core::TEST_DROP_ROOT.with(|root| *root.borrow_mut() = Some(tmp.join("home")));
         let src_txt = tmp.join("Angebot Anna Schneider.txt");
         std::fs::write(&src_txt, crate::ui::SAMPLE).unwrap();
         let docx = tmp.join("Angebot Anna Schneider.docx");
@@ -871,7 +871,7 @@ mod tests {
     #[test]
     fn xlsx_keeps_facts_but_hides_people() {
         let tmp = fresh("xlsx");
-        unsafe { std::env::set_var("TARNKAPPE_HOME", tmp.join("home")) };
+        crate::core::TEST_DROP_ROOT.with(|root| *root.borrow_mut() = Some(tmp.join("home")));
         let x = tmp.join("Kraftwerke.xlsx");
         let plants: &[&[&str]] = &[
             &["Country", "Name", "Type", "Model"],
@@ -900,7 +900,7 @@ mod tests {
     #[test]
     fn only_listed_terms_and_folders() {
         let tmp = fresh("terms");
-        unsafe { std::env::set_var("TARNKAPPE_HOME", tmp.join("home")) };
+        crate::core::TEST_DROP_ROOT.with(|root| *root.borrow_mut() = Some(tmp.join("home")));
         let mut st = AppSettings::default();
         st.file_only_terms = true;
         st.file_terms = "Alfred, Projekt Phoenix".into();
@@ -950,7 +950,7 @@ mod tests {
     fn real_xlsx() {
         let Ok(src) = std::env::var("TARNKAPPE_REAL_XLSX") else { return };
         let tmp = fresh("real");
-        unsafe { std::env::set_var("TARNKAPPE_HOME", tmp.join("home")) };
+        crate::core::TEST_DROP_ROOT.with(|root| *root.borrow_mut() = Some(tmp.join("home")));
         let copy = tmp.join(Path::new(&src).file_name().unwrap());
         std::fs::copy(&src, &copy).unwrap();
         for only in [false, true] {

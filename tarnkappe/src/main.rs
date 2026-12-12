@@ -5,6 +5,7 @@ mod feedback;
 mod updater;
 mod core;
 mod detect;
+mod demo;
 mod files;
 mod onboarding;
 mod icon;

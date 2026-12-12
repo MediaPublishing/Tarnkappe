@@ -91,7 +91,9 @@ impl Vault {
     }
 
     pub fn clear(&mut self) {
-        *self = Vault::default();
+        // Alte Chatantworten dürfen nicht auf neue Personen verweisen.
+        self.entries.clear();
+        self.reindex();
     }
 
     pub fn remove(&mut self, token: &str) {
@@ -298,6 +300,16 @@ mod tests {
 
     fn settings() -> (HashSet<Kind>, Vec<String>, Vec<String>) {
         (Kind::ALL.iter().copied().filter(|k| k.default_on()).collect(), vec![], vec![])
+    }
+
+    #[test]
+    fn clear_never_reassigns_old_tokens() {
+        let mut v = Vault::default();
+        let first = v.token_for(Kind::Name, "Anna");
+        v.clear();
+        let second = v.token_for(Kind::Name, "Tim");
+        assert_ne!(first, second);
+        assert_eq!(v.restore(&first).1, 0);
     }
 
     #[test]
