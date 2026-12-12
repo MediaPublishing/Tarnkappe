@@ -12,6 +12,7 @@ mod icon;
 mod llm;
 mod platform;
 mod quick;
+mod redact;
 mod tray;
 mod ui;
 mod vault;
@@ -155,6 +156,7 @@ impl eframe::App for App {
         if ctx.input(|i| i.viewport().close_requested()) && !quit && self.screenshot.is_none() && self.tray.is_some() {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
+            self.st.redact.clear(ctx);
             self.hidden = true;
             self.shared.lock().unwrap().window_hidden = true;
             platform::hide_app();
@@ -222,6 +224,7 @@ fn main() -> eframe::Result {
             }
             "--tab" => {
                 tab = match args.get(i + 1).map(|s| s.as_str()) {
+                    Some("redact") => ui::Tab::Redact,
                     Some("files") => ui::Tab::Files,
                     Some("vault") => ui::Tab::Vault,
                     Some("settings") => ui::Tab::Settings,

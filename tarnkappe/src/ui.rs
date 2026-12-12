@@ -133,6 +133,7 @@ impl Weight for RichText {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Tab {
     Home,
+    Redact,
     Files,
     Apps,
     Vault,
@@ -144,6 +145,7 @@ impl Tab {
     fn title(self) -> &'static str {
         match self {
             Tab::Home => "Übersicht",
+            Tab::Redact => "Text schwärzen",
             Tab::Files => "Dateien",
             Tab::Apps => "Apps",
             Tab::Vault => "Zuordnungen",
@@ -162,6 +164,7 @@ pub const TITLEBAR: f32 = 52.0;
 
 pub struct UiState {
     pub tab: Tab,
+    pub redact: crate::redact::Review,
     /// Einführung: Schritt 0..1, None = normale Ansicht
     pub demo: Option<usize>,
     pub onboarding: Option<usize>,
@@ -186,6 +189,7 @@ impl UiState {
     pub fn new(sh: &Shared, preview_mode: bool, tab: Tab, onboarding: Option<usize>) -> Self {
         UiState {
             tab,
+            redact: if preview_mode && tab == Tab::Redact { crate::redact::Review::example(sh) } else { Default::default() },
             demo: if preview_mode {
                 std::env::var("TARNKAPPE_QA_DEMO").ok().and_then(|v| v.parse().ok()).filter(|n| *n < 4)
             } else { None },
@@ -524,6 +528,8 @@ pub fn draw(ui: &mut Ui, st: &mut UiState, shared: &SharedRef) {
         main_view(ui, st, sh, shared, hovering);
     }
 
+    if st.tab != Tab::Redact && !st.redact.is_empty() { st.redact.clear(ui.ctx()); }
+
     // Fenster an der (unsichtbaren) Titelleiste verschieben
     let full = ui.ctx().content_rect();
     let bar = egui::Rect::from_min_size(full.min, vec2(full.width(), 38.0));
@@ -569,6 +575,7 @@ fn main_view(ui: &mut Ui, st: &mut UiState, sh: &mut Shared, shared: &SharedRef,
                         ui.set_width(w);
                         match st.tab {
                             Tab::Home => home(ui, st, sh, shared),
+                            Tab::Redact => crate::redact::draw(ui, st, sh),
                             Tab::Files => files_view(ui, st, sh, hovering, shared),
                             Tab::Apps => apps_view(ui, st, sh),
                             Tab::Vault => vault_view(ui, st, sh),
@@ -624,6 +631,7 @@ fn sidebar(ui: &mut Ui, st: &mut UiState, sh: &mut Shared) {
     ui.add_space(16.0);
     let items = [
         (Tab::Home, Icon::Shield, Color32::from_rgb(0x30, 0xB0, 0x50), "Übersicht"),
+        (Tab::Redact, Icon::Doc, Color32::from_rgb(102, 76, 189), "Text schwärzen"),
         (Tab::Files, Icon::Folder, BLUE, "Dateien"),
         (Tab::Apps, Icon::Apps, VIOLET, "Apps"),
         (Tab::Vault, Icon::Key, AMBER, "Zuordnungen"),

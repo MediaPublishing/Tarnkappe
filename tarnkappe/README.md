@@ -1,6 +1,6 @@
 # Tarnkappe
 
-[Website](https://tarnkappe.pages.dev/) · [Tarnkappe 0.2.2 herunterladen](https://github.com/MediaPublishing/Tarnkappe/releases/download/v0.2.2/Tarnkappe-0.2.2.dmg)
+[Website](https://tarnkappe.pages.dev/) · [Tarnkappe 0.2.3 herunterladen](https://github.com/MediaPublishing/Tarnkappe/releases/download/v0.2.3/Tarnkappe-0.2.3.dmg)
 
 Mac-App (Rust + egui), die persönliche Daten beim Einfügen in KI-Chats automatisch durch Platzhalter ersetzt und beim Einfügen anderswo wieder die Originalwerte einsetzt. Alles lokal, keine Cloud.
 
@@ -9,6 +9,12 @@ Mac-App (Rust + egui), die persönliche Daten beim Einfügen in KI-Chats automat
 Öffne in der Einführung oder unter **Übersicht → Demo ansehen** das [Beispiel mit Gmail und ChatGPT](https://tarnkappe.pages.dev/#so-gehts). Mit den Pfeiltasten gehst du vor und zurück. Die Demo arbeitet mit erfundenen Daten und einer vorbereiteten Antwort. Anschließend kannst du in der Einführung selbst kopieren und einfügen.
 
 Für Gmail und ChatGPT im selben unterstützten Browser muss die Tab-Erkennung aktiv sein. Erlaube Tarnkappe in macOS den Zugriff auf den Browser. Mit aktivem Einfüge-Wächter prüft Tarnkappe bei Cmd+V den Tab erneut. Ist die Adresse unbekannt, maskiert Tarnkappe in diesen Browsern vorsorglich auch auf normalen Webseiten. Eine ausdrücklich gesetzte App-Regel hat Vorrang. Prüfe den Text vor dem Senden und wechsle für die Antwort zurück zu Gmail, solange die Zuordnungen noch verfügbar sind.
+
+## Text schwärzen
+
+Füge unter **Text schwärzen** bis zu 12.000 Zeichen ein. Vergleiche Original und Vorschau. Du kannst einzelne Treffer abwählen oder eigene Begriffe ergänzen, einen pro Zeile mit insgesamt bis zu 500 Zeichen. Achte nach Änderungen auf die neue Auswahl. Gleiche Treffer werden gemeinsam geschwärzt. Erkannte Platzhalter bleiben immer ausgewählt.
+
+**Geschwärzten Text kopieren** schreibt reinen Text mit Balkenzeichen in die Zwischenablage. Aus diesen Balken kann Tarnkappe die Werte nicht zurückholen. Es entsteht keine neue Zuordnung durch die Vorschau. Das Quelldokument, bestehende Zuordnungen und frühere Kopien bleiben unberührt. Beim Bereichswechsel oder Schließen des Fensters leert die App die Eingabefelder. Prüfe vor der Weitergabe, ob andere Hinweise Rückschlüsse auf Personen erlauben. Diese Funktion bearbeitet keine PDF-Seiten oder Bilder.
 
 ## Mac-Verhalten
 
