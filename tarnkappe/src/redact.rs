@@ -1,4 +1,6 @@
 //! A separate plain-text copy for sharing. Never allocate reversible tokens here.
+mod identifiers;
+
 use crate::{
     core::Shared,
     platform,
@@ -8,7 +10,7 @@ use crate::{
 use eframe::egui::{self, Align, Layout, RichText, TextEdit, Ui};
 use std::collections::HashMap;
 
-const SAMPLE: &str = "Rückfrage zu Projekt Nordlicht\n\nAnna Schneider bittet um Rückruf unter 0171 2345678.\n\nKontakt: anna@example.org";
+const SAMPLE: &str = "Ticket: TK-4821\nRückfrage zu Projekt Nordlicht\n\nBitte den Stand zu TK-4821 an\nteam@example.org schicken.";
 const MASK: &str = "████";
 const INPUT: &str = "redact-source";
 const EXTRA: &str = "redact-terms";
@@ -19,6 +21,8 @@ pub struct Review {
     terms: String,
     groups: Vec<Group>,
     ranges: Vec<(usize, usize, usize)>,
+    #[cfg(test)]
+    test_buttons: [Option<egui::Pos2>; 3],
 }
 struct Group {
     value: String,
@@ -65,6 +69,7 @@ impl Review {
             .into_iter()
             .map(|s| (s.start, s.end, s.kind.short(), false))
             .collect();
+        hits.extend(identifiers::hits(&self.text, &sh.settings.allow_terms));
         // Never let a chat token reach a destination that might restore it.
         hits.extend(
             vault::token_regex()
@@ -137,6 +142,14 @@ impl Review {
         (text, count)
     }
 
+    fn visible_count(&self) -> usize {
+        self.groups
+            .iter()
+            .filter(|g| !g.locked && !g.selected)
+            .map(|g| g.count)
+            .sum()
+    }
+
     fn copy(&self, sh: &mut Shared) -> bool {
         let (text, count) = self.output();
         if !sh.live || count == 0 || vault::token_regex().is_match(&text) {
@@ -201,11 +214,13 @@ pub fn draw(ui: &mut Ui, st: &mut UiState, sh: &mut Shared) {
         }
         let (output, n) = r.output();
         ui::card(&mut cols[1], |ui| {
-            ui.label(
-                RichText::new(format!("Vorschau   ·   {n} geschwärzt"))
-                    .size(15.0)
-                    .semibold(),
-            );
+            let visible = r.visible_count();
+            let title = if visible == 0 {
+                format!("Vorschau   ·   {n} geschwärzt")
+            } else {
+                format!("Vorschau   ·   {n} geschwärzt, {visible} sichtbar")
+            };
+            ui.label(RichText::new(title).size(15.0).semibold());
             ui.add_space(5.0);
             egui::ScrollArea::vertical()
                 .id_salt("redact-out")
@@ -246,7 +261,23 @@ pub fn draw(ui: &mut Ui, st: &mut UiState, sh: &mut Shared) {
     ui.add_space(8.0);
     let mut toggled = false;
     if !r.groups.is_empty() {
-        ui.label(RichText::new("Welche Angaben sollen verschwinden?").semibold());
+        ui.horizontal(|ui| {
+            ui.label(RichText::new("Welche Angaben sollen verschwinden?").semibold());
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                let all =
+                    ui.add_enabled(r.visible_count() > 0, egui::Button::new("Alle schwärzen"));
+                #[cfg(test)]
+                {
+                    r.test_buttons[1] = Some(all.rect.center());
+                }
+                if all.clicked() {
+                    for group in &mut r.groups {
+                        group.selected = true;
+                    }
+                    toggled = true;
+                }
+            });
+        });
         ui::card(ui, |ui| {
             egui::ScrollArea::vertical()
                 .id_salt("redact-hits")
@@ -265,6 +296,10 @@ pub fn draw(ui: &mut Ui, st: &mut UiState, sh: &mut Shared) {
                                 !group.locked,
                                 egui::Checkbox::new(&mut group.selected, name),
                             );
+                            #[cfg(test)]
+                            if group.label == "Ticketnummer" {
+                                r.test_buttons[0] = Some(response.rect.center());
+                            }
                             toggled |= response.changed();
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                 ui::muted(ui, group.label);
@@ -284,7 +319,12 @@ pub fn draw(ui: &mut Ui, st: &mut UiState, sh: &mut Shared) {
     ui.horizontal(|ui| {
         let ready = !changed && !toggled && r.groups.iter().any(|g| g.selected);
         ui.add_enabled_ui(ready, |ui| {
-            copy = ui::primary(ui, "Geschwärzten Text kopieren").clicked();
+            let button = ui::primary(ui, "Geschwärzten Text kopieren");
+            #[cfg(test)]
+            {
+                r.test_buttons[2] = Some(button.rect.center());
+            }
+            copy = button.clicked();
         });
         ui::muted(
             ui,
@@ -314,6 +354,107 @@ pub fn draw(ui: &mut Ui, st: &mut UiState, sh: &mut Shared) {
 mod tests {
     use super::*;
     #[test]
+    fn identifiers_are_local_and_contextual() {
+        let mut sh = Shared::new(Default::default(), false);
+        sh.settings.allow_terms.push("kd-9900".into());
+        let mut r = Review {
+            text: "Vorher tk-4821. Ticket: TK-4821\nKunden-Nr. KD-9900\nPersonalnummer: 34567\nFall-ID: F-25\nVorgangsnummer: V/74\nAktenzeichen: AZ-12/26".into(),
+            ..Default::default()
+        };
+        r.scan(&sh);
+        assert_eq!(r.output(), (
+            "Vorher ████. Ticket: ████\nKunden-Nr. KD-9900\nPersonalnummer: ████\nFall-ID: ████\nVorgangsnummer: ████\nAktenzeichen: ████".into(),
+            6
+        ));
+        assert_eq!(r.groups[0].count, 2);
+        assert_eq!(r.groups[0].label, "Ticketnummer");
+        r.terms = "KD-9900".into();
+        r.scan(&sh);
+        assert_eq!(r.output().1, 7);
+        assert_eq!(sh.vault.len(), 0);
+        assert!(sh.ai_hints.is_empty());
+        assert!(sh.analyze("Ticket: TK-4821").is_empty());
+    }
+
+    #[test]
+    fn avoid_identifier_false_positives_and_partial_matches() {
+        let sh = Shared::new(Default::default(), false);
+        let mut r = Review {
+            text: "Ticket: TK-4821\nTK-48210 / X-TK-4821 / TK-4821-B\nTicket: 2026-12-12\nVersion 0.2.4, 12.12.2026\nTicket:\nAB-9876\nTicket: offen\nTicket: 2026".into(),
+            ..Default::default()
+        };
+        r.scan(&sh);
+        assert_eq!(r.output(), (r.text.replacen("TK-4821", MASK, 1), 1));
+        r.text = "Ticket: [NAME_1]\nTicket: case42@example.org".into();
+        r.scan(&sh);
+        assert_eq!(r.output(), ("Ticket: ████\nTicket: ████".into(), 2));
+        assert!(r.groups[0].locked);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn paste_toggle_reselect_and_copy_in_text_tab() {
+        use egui::{Event, PointerButton, pos2, vec2};
+        let _g = crate::core::PB_LOCK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        unsafe { std::env::set_var("TARNKAPPE_PASTEBOARD", "ch.tarnkappe.test") };
+        let sh = Shared::new(Default::default(), true);
+        let mut st = UiState::new(&sh, false, ui::Tab::Redact, None);
+        let shared = std::sync::Arc::new(std::sync::Mutex::new(sh));
+        let ctx = egui::Context::default();
+        ui::apply_style(&ctx);
+        let frame = |st: &mut UiState, events: Vec<Event>| {
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(pos2(0., 0.), vec2(1000., 700.))),
+                events,
+                ..Default::default()
+            };
+            ctx.run_ui(input, |root| ui::draw(root, st, &shared))
+                .textures_delta
+                .clear();
+        };
+        let click = |st: &mut UiState, idx: usize| {
+            let pos = st.redact.test_buttons[idx].unwrap();
+            let button = |pressed| Event::PointerButton {
+                pos,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers: Default::default(),
+            };
+            frame(st, vec![Event::PointerMoved(pos), button(true)]);
+            frame(st, vec![button(false)]);
+            frame(st, vec![]);
+        };
+        for _ in 0..3 {
+            frame(&mut st, vec![]);
+        }
+        ctx.memory_mut(|m| m.request_focus(egui::Id::unique(INPUT)));
+        frame(
+            &mut st,
+            vec![Event::Paste(
+                "Ticket: TK-4821, siehe tk-4821. [NAME_1]".into(),
+            )],
+        );
+        frame(&mut st, vec![]);
+        let expected = "Ticket: ████, siehe ████. ████";
+        assert_eq!(st.redact.output().0, expected);
+        click(&mut st, 0);
+        assert_eq!(st.redact.visible_count(), 2);
+        assert_eq!(st.redact.output().0, "Ticket: TK-4821, siehe tk-4821. ████");
+        click(&mut st, 1);
+        assert_eq!(st.redact.visible_count(), 0);
+        assert_eq!(st.redact.output().0, expected);
+        platform::write(&platform::Snapshot::plain("Test"), false);
+        click(&mut st, 2);
+        assert_eq!(platform::read_snapshot().unwrap().text().unwrap(), expected);
+        assert_eq!(shared.lock().unwrap().vault.len(), 0);
+        st.tab = ui::Tab::Home;
+        frame(&mut st, vec![]);
+        assert!(st.redact.is_empty());
+    }
+
+    #[test]
     fn examples_and_corrections_do_not_create_mappings() {
         let sh = Shared::new(Default::default(), false);
         let mut r = Review::example(&sh);
@@ -321,7 +462,7 @@ mod tests {
         assert_eq!(count, 4, "{out}");
         assert_eq!(
             out,
-            "Rückfrage zu ████\n\n████ bittet um Rückruf unter ████.\n\nKontakt: ████"
+            "Ticket: ████\nRückfrage zu ████\n\nBitte den Stand zu ████ an\n████ schicken."
         );
         r.groups
             .iter_mut()

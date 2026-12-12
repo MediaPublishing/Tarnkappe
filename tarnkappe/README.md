@@ -14,6 +14,8 @@ Für Gmail und ChatGPT im selben unterstützten Browser muss die Tab-Erkennung a
 
 Füge unter **Text schwärzen** bis zu 12.000 Zeichen ein. Vergleiche Original und Vorschau. Du kannst einzelne Treffer abwählen oder eigene Begriffe ergänzen, einen pro Zeile mit insgesamt bis zu 500 Zeichen. Achte nach Änderungen auf die neue Auswahl. Gleiche Treffer werden gemeinsam geschwärzt. Erkannte Platzhalter bleiben immer ausgewählt.
 
+Bei **Ticket: TK-4821** schlägt die Vorschau auch weitere Vorkommen von **TK-4821** im selben Text vor. Das gilt ebenso für beschriftete Kunden-, Personal-, Fall- und Vorgangsnummern sowie Aktenzeichen. Wenn du den Haken entfernst, siehst du, wie viele erkannte Stellen offen bleiben. Mit **Alle schwärzen** wählst du wieder alle Treffer aus. Die Prüfung läuft lokal und legt keine Zuordnung an. Prüfe unbeschriftete oder ungewöhnlich formatierte Kennungen selbst.
+
 **Geschwärzten Text kopieren** schreibt reinen Text mit Balkenzeichen in die Zwischenablage. Aus diesen Balken kann Tarnkappe die Werte nicht zurückholen. Es entsteht keine neue Zuordnung durch die Vorschau. Das Quelldokument, bestehende Zuordnungen und frühere Kopien bleiben unberührt. Beim Bereichswechsel oder Schließen des Fensters leert die App die Eingabefelder. Prüfe vor der Weitergabe, ob andere Hinweise Rückschlüsse auf Personen erlauben. Diese Funktion bearbeitet keine PDF-Seiten oder Bilder.
 
 ## PDF schwärzen
