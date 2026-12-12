@@ -43,3 +43,23 @@ for (const link of document.querySelectorAll('a[href^="#"]')) {
     link.addEventListener('click', () => { target.open = true; });
   }
 }
+
+// Pages liefert die kurze MP4 mitunter auch bei Range-Anfragen vollständig.
+// Eine lokale Blob-URL unterstützt dann Sprünge zu allen vier Schritten.
+const demo = document.querySelector('video.demo');
+if (demo && !navigator.connection?.saveData) {
+  const file = demo.src;
+  fetch(file).then(async response => {
+    if (!response.ok) return;
+    const blob = await response.blob();
+    if (!demo.paused || demo.currentTime || !blob.size) return;
+    const url = URL.createObjectURL(blob);
+    demo.addEventListener('error', () => {
+      URL.revokeObjectURL(url);
+      demo.src = file;
+    }, { once: true });
+    demo.src = url;
+  }).catch(() => {
+    // Die ursprüngliche URL bleibt auch ohne Vorladen und ohne JavaScript nutzbar.
+  });
+}
