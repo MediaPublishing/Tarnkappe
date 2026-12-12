@@ -1,6 +1,6 @@
 # Tarnkappe
 
-[Website](https://tarnkappe.pages.dev/) · [Tarnkappe 0.2.3 herunterladen](https://github.com/MediaPublishing/Tarnkappe/releases/download/v0.2.3/Tarnkappe-0.2.3.dmg)
+[Website](https://tarnkappe.pages.dev/) · [Tarnkappe 0.2.4 herunterladen](https://github.com/MediaPublishing/Tarnkappe/releases/download/v0.2.4/Tarnkappe-0.2.4.dmg)
 
 Mac-App (Rust + egui), die persönliche Daten beim Einfügen in KI-Chats automatisch durch Platzhalter ersetzt und beim Einfügen anderswo wieder die Originalwerte einsetzt. Alles lokal, keine Cloud.
 
@@ -15,6 +15,28 @@ Für Gmail und ChatGPT im selben unterstützten Browser muss die Tab-Erkennung a
 Füge unter **Text schwärzen** bis zu 12.000 Zeichen ein. Vergleiche Original und Vorschau. Du kannst einzelne Treffer abwählen oder eigene Begriffe ergänzen, einen pro Zeile mit insgesamt bis zu 500 Zeichen. Achte nach Änderungen auf die neue Auswahl. Gleiche Treffer werden gemeinsam geschwärzt. Erkannte Platzhalter bleiben immer ausgewählt.
 
 **Geschwärzten Text kopieren** schreibt reinen Text mit Balkenzeichen in die Zwischenablage. Aus diesen Balken kann Tarnkappe die Werte nicht zurückholen. Es entsteht keine neue Zuordnung durch die Vorschau. Das Quelldokument, bestehende Zuordnungen und frühere Kopien bleiben unberührt. Beim Bereichswechsel oder Schließen des Fensters leert die App die Eingabefelder. Prüfe vor der Weitergabe, ob andere Hinweise Rückschlüsse auf Personen erlauben. Diese Funktion bearbeitet keine PDF-Seiten oder Bilder.
+
+## PDF schwärzen
+
+1. Öffne **PDF schwärzen**. Ziehe eine einzelne PDF ins Fenster oder wähle sie über den Dateidialog aus. Die Funktion unter **Dateien** liefert bei PDFs weiterhin eine Textkopie mit Platzhaltern.
+2. Kontrolliere die Vorschläge. Die Erkennung nutzt auslesbaren Text, die aktivierten Kategorien, eigene Begriffe und Ausnahmen. Sie kann Angaben übersehen oder falsch zuordnen. Seiten ohne auswertbaren Text, Bilder, Handschrift, QR-Codes und Scans musst du selbst markieren. Tarnkappe führt keine OCR aus.
+3. Ziehe großzügige Rechtecke über sensible Stellen. Ein Klick entfernt einen Balken. Mit „Original unter Balken zeigen“ kannst du die Auswahl kontrollieren. Schalte diese Ansicht vor dem Bestätigen aus.
+4. Bestätige jede Seite einzeln mit „Seite geprüft“. Änderungen setzen die Bestätigung der betroffenen Seite zurück. Wähle „Kopie speichern …“ und einen freien Dateinamen ohne sensible Angaben. Öffne die Kopie zur Kontrolle und gib nur diese weiter.
+
+Die App rendert die Seiten lokal mit bis zu 216 dpi. Die markierten Pixel werden vor der verlustfreien Kompression durch Schwarz ersetzt. Die neue PDF enthält pro Seite ein undurchsichtiges RGB-Bild. Sie übernimmt keine Text- oder OCR-Ebene, PDF-Kommentare, Formularobjekte, digitalen Signaturen, Anhänge, ursprünglichen Metadaten oder früheren Dateiversionen. Sichtbare, bereits in den Seiteninhalt eingebettete Werte bleiben außerhalb der Balken als Bild lesbar. Kommentare oder darübergelegte Abdeckungen im Original können in der Vorschau fehlen. Prüfe deshalb auch zuvor verdeckte Bereiche.
+
+Die Ausgabe ist eine statische Kopie. Durchsuchen und Auswählen von Text entfallen. Eine spätere OCR kann weiterhin sichtbaren Text erkennen. Bereits gespeicherte Originale bleiben unverändert. Verschlüsselte PDFs werden abgelehnt. Grenzen sind 100 MiB pro Eingang, 200 Seiten und 256 MiB für die komprimierten Seitenbilder bzw. die Ausgabe.
+
+### PDF-Prüfung reproduzieren
+
+Unter macOS im Repository-Stamm mit Python, ReportLab, pypdf, Pillow, Poppler und Tesseract mit englischen Sprachdaten. Diese Tools werden nur für den zusätzlichen Test benötigt.
+
+```sh
+export TARNKAPPE_PDF_FIXTURE="$(mktemp -d)"
+python3 tarnkappe/scripts/pdf-fixture.py "$TARNKAPPE_PDF_FIXTURE"
+cargo test --locked pdf_fixture_roundtrip -- --ignored --nocapture
+python3 tarnkappe/scripts/pdf-verify.py "$TARNKAPPE_PDF_FIXTURE"
+```
 
 ## Mac-Verhalten
 

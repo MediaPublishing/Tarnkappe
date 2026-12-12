@@ -2,7 +2,7 @@
 
 Tarnkappe ersetzt persönliche Daten beim Einfügen in AI-Chats durch Platzhalter und stellt die Originale bei Bedarf wieder her. Die Verarbeitung läuft lokal auf deinem Mac.
 
-[Für Mac herunterladen](https://github.com/MediaPublishing/Tarnkappe/releases/download/v0.2.3/Tarnkappe-0.2.3.dmg) · v0.2.3 · 10,4 MB · Apple Silicon, macOS 12 oder neuer
+[Für Mac herunterladen](https://github.com/MediaPublishing/Tarnkappe/releases/download/v0.2.4/Tarnkappe-0.2.4.dmg) · v0.2.4 · 10,4 MB · Apple Silicon, macOS 12 oder neuer
 
 [Website](https://tarnkappe.pages.dev/) · [Anleitung](tarnkappe/README.md) · [Mitmachen](CONTRIBUTING.md)
 
@@ -18,11 +18,19 @@ Unter **Text schwärzen → Beispiel laden** siehst du, wie du einen Supportfall
 
 ![Text schwärzen mit Vorschau und einzeln wählbaren Treffern](tarnkappe/site/assets/text-schwaerzen.webp)
 
+## PDF schwärzen
+
+Prüfe die Vorschläge auf jeder Seite und ziehe zusätzliche Balken über vertrauliche Bereiche, auch auf Scans. Die neue PDF enthält nur die bereinigten Seitenbilder. In den markierten Bereichen werden die Pixel ersetzt. Textsuche, Formularfunktionen und digitale Signaturen entfallen. Das Original bleibt unverändert.
+
+[Geschwärzte Beispiel-PDF](tarnkappe/site/assets/beispiel-geschwaerzt.pdf) · [Anleitung und Prüfverfahren](tarnkappe/README.md#pdf-schwärzen)
+
+![PDF schwärzen mit Vorschau der markierten Kontaktdaten](tarnkappe/site/assets/pdf-schwaerzen.webp)
+
 ## Screenshots
 
 **Übersicht** mit Schutzstatus und Verlauf
 
-![Tarnkappe-Übersicht mit Schutzstatus und Verlauf](tarnkappe/site/assets/uebersicht-023.webp)
+![Tarnkappe-Übersicht mit Schutzstatus und Verlauf](tarnkappe/site/assets/uebersicht-024.webp)
 
 **App-Regeln** für Anonymisierung, Originale und Ausnahmen
 

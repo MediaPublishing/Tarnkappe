@@ -11,6 +11,10 @@ mod onboarding;
 mod icon;
 mod llm;
 mod platform;
+#[cfg(target_os = "macos")]
+mod pdf;
+#[cfg(target_os = "macos")]
+mod pdf_ui;
 mod quick;
 mod redact;
 mod tray;
@@ -157,6 +161,8 @@ impl eframe::App for App {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
             self.st.redact.clear(ctx);
+            #[cfg(target_os = "macos")]
+            { self.st.pdf = Default::default(); }
             self.hidden = true;
             self.shared.lock().unwrap().window_hidden = true;
             platform::hide_app();
@@ -224,6 +230,8 @@ fn main() -> eframe::Result {
             }
             "--tab" => {
                 tab = match args.get(i + 1).map(|s| s.as_str()) {
+                    #[cfg(target_os = "macos")]
+                    Some("pdf") => ui::Tab::Pdf,
                     Some("redact") => ui::Tab::Redact,
                     Some("files") => ui::Tab::Files,
                     Some("vault") => ui::Tab::Vault,

@@ -35,7 +35,7 @@
       </nav>
       <div class="header-actions">
         <a class="button secondary compact" href="https://github.com/MediaPublishing/Tarnkappe">Quellcode</a>
-        <a class="button compact" href="https://github.com/MediaPublishing/Tarnkappe/releases/download/v0.2.3/Tarnkappe-0.2.3.dmg" target="_blank" rel="noopener noreferrer">Download</a>
+        <a class="button compact" href="https://github.com/MediaPublishing/Tarnkappe/releases/download/v0.2.4/Tarnkappe-0.2.4.dmg" target="_blank" rel="noopener noreferrer">Download</a>
       </div>
     </div>
   </header>
@@ -46,7 +46,7 @@
       <h1 id="title">Deine Daten bleiben draußen. Die KI hilft trotzdem.</h1>
       <p class="intro">Du willst eine Kundenmail mit ChatGPT beantworten. Tarnkappe ersetzt erkannte Namen und Telefonnummern im Chat durch Platzhalter. Beim Einfügen in Gmail setzt dein Mac die Originale wieder ein.</p>
       <div class="actions">
-        <a class="button" href="https://github.com/MediaPublishing/Tarnkappe/releases/download/v0.2.3/Tarnkappe-0.2.3.dmg" target="_blank" rel="noopener noreferrer">Für Mac herunterladen <span>(v0.2.3 · 10,4 MB)</span></a>
+        <a class="button" href="https://github.com/MediaPublishing/Tarnkappe/releases/download/v0.2.4/Tarnkappe-0.2.4.dmg" target="_blank" rel="noopener noreferrer">Für Mac herunterladen <span>(v0.2.4 · 10,4 MB)</span></a>
         <a class="button secondary" href="#so-gehts">Demo ansehen · 30 Sek.</a>
       </div>
       <ul class="trust" aria-label="System und Sicherheit">
@@ -63,7 +63,7 @@
     <dl class="highlights" aria-label="Tarnkappe auf einen Blick">
       <div><dt>Automatisch</dt><dd>Tarnkappe erkennt aktive KI-Apps und KI-Tabs.</dd></div>
       <div><dt>Zum Weitergeben</dt><dd>Entferne sensible Stellen aus einer Textkopie. <a href="#schwaerzen">Am Beispiel testen</a></dd></div>
-      <div><dt>Auch für Dateien</dt><dd>Word, Excel, PowerPoint, PDF, CSV und mehr als anonymisierte Kopie.</dd></div>
+      <div><dt>Auch für Dateien</dt><dd>Office-Dateien mit Platzhaltern oder eine <a href="#pdf-schwaerzen">geschwärzte PDF</a>.</dd></div>
       <div><dt>Nur auf deinem Mac</dt><dd>Zuordnungen liegen im Arbeitsspeicher und werden automatisch vergessen.</dd></div>
     </dl>
 
@@ -153,17 +153,19 @@
           <span class="zoom" aria-hidden="true">+&nbsp; Vergrößern</span>
         </a>
       </article>
-      <article class="feature">
+      <article class="feature" id="pdf-schwaerzen">
         <div>
-          <h3>Auch für Dateien</h3>
+          <h3>PDF schwärzen und weitergeben</h3>
           <ul>
-            <li>Zieh eine Datei ins Fenster oder leg sie in <code>~/Tarnkappe/Ablage</code>.</li>
-            <li>Unterstützt Office-Dateien, Text, CSV, E-Mails und PDFs mit Text.</li>
-            <li>Ersetzt persönliche Angaben auch in Dateinamen und Autor-Metadaten.</li>
+            <li>Öffne „PDF schwärzen“. Prüfe die Vorschläge und ziehe Balken über weitere Stellen. Scans markierst du selbst.</li>
+            <li>Bestätige jede Seite. Tarnkappe ersetzt die markierten Pixel durch Schwarz und erstellt eine neue PDF aus den Seitenbildern.</li>
+            <li>Die Kopie enthält keine Textebene, Formulare, digitalen Signaturen oder Anhänge. Prüfe sie vor dem Teilen.</li>
           </ul>
+          <p><a href="assets/beispiel-geschwaerzt.pdf">Geschwärzte Beispiel-PDF öffnen</a></p>
+          <p class="note">Für Word, Excel, PowerPoint, CSV und PDF-Text mit Platzhaltern gibt es weiterhin den Bereich „Dateien“.</p>
         </div>
-        <a class="shot" href="assets/files-detail.webp" data-shot="Dateiablage" aria-label="Dateiablage vergrößern">
-          <img src="assets/files-detail.webp" width="800" height="230" loading="lazy" decoding="async" alt="Ablagefläche für Dateien in Tarnkappe">
+        <a class="shot" href="assets/pdf-schwaerzen.webp" data-shot="PDF schwärzen" aria-label="PDF-Vorschau vergrößern">
+          <img src="assets/pdf-schwaerzen.webp" width="1120" height="780" loading="lazy" decoding="async" alt="Tarnkappe zeigt die erste von drei PDF-Seiten mit geschwärztem Namen, E-Mail-Adresse und Telefonnummer">
           <span class="zoom" aria-hidden="true">+&nbsp; Vergrößern</span>
         </a>
       </article>
@@ -195,8 +197,8 @@
       <p class="eyebrow">Ganz ehrlich</p>
       <h2 id="limits-title">Was Tarnkappe nicht kann</h2>
       <ul>
-        <li><h3>Keine Bilder und Scans.</h3><p>Text in Bildern, Screenshots oder gescannten PDFs wird nicht erkannt. Es gibt keine Texterkennung (OCR).</p></li>
-        <li><h3>Dateien direkt aus dem Finder.</h3><p>Ziehst du eine Datei aus dem Finder direkt in einen Chat, sieht Tarnkappe sie nicht. Nimm immer die Kopie aus dem Ordner „Anonymisiert“.</p></li>
+        <li><h3>Keine automatische Texterkennung in Bildern.</h3><p>Scans und Bilder in PDFs markierst du von Hand. Außerhalb der Balken können auch Details und QR-Codes Personen erkennbar machen.</p></li>
+        <li><h3>Dateien direkt aus dem Finder.</h3><p>Ziehst du eine Datei aus dem Finder direkt in einen Chat, sieht Tarnkappe sie nicht. Prüfe die bereinigte Kopie und gib nur diese weiter.</p></li>
         <li><h3>Firefox ohne Tab-Erkennung.</h3><p>Firefox und Zen bieten keine Schnittstelle, um den offenen Tab zu erkennen. Nutze dort <kbd>⌃⌥⌘A</kbd> oder stell die Regel für den Browser auf Anonymisieren.</p></li>
         <li><h3>Regeln übersehen manchmal etwas.</h3><p>Ein Name ohne Anrede oder Kontext kann durchrutschen. Eigene Begriffe oder die lokale KI schließen diese Lücke weitgehend. Lies vor dem Senden kurz drüber.</p></li>
         <li><h3>Version 0.2.</h3><p>Wenn etwas hakt, schick Feedback direkt aus der App per E-Mail. Dafür brauchst du kein GitHub-Konto.</p></li>
@@ -211,13 +213,13 @@
         <li>App starten. Erlaube den Zugriff auf die Bedienungshilfen, damit Tarnkappe das Einfügen prüfen kann.</li>
       </ol>
       <div class="actions">
-        <a class="button" href="https://github.com/MediaPublishing/Tarnkappe/releases/download/v0.2.3/Tarnkappe-0.2.3.dmg" target="_blank" rel="noopener noreferrer">Tarnkappe 0.2.3 herunterladen (.dmg)</a>
-        <a class="button secondary" href="https://github.com/MediaPublishing/Tarnkappe/releases/tag/v0.2.3" target="_blank" rel="noopener noreferrer">Release-Hinweise</a>
+        <a class="button" href="https://github.com/MediaPublishing/Tarnkappe/releases/download/v0.2.4/Tarnkappe-0.2.4.dmg" target="_blank" rel="noopener noreferrer">Tarnkappe 0.2.4 herunterladen (.dmg)</a>
+        <a class="button secondary" href="https://github.com/MediaPublishing/Tarnkappe/releases/tag/v0.2.4" target="_blank" rel="noopener noreferrer">Release-Hinweise</a>
       </div>
       <p class="release-meta">10,4 MB · Apple Silicon · macOS 12+<br>Mit Apple Developer ID signiert und von Apple notarisiert. Tarnkappe prüft bei GitHub auf neue Versionen und installiert nur verifizierte Updates.</p>
       <details class="checksum">
         <summary>SHA-256-Prüfsumme anzeigen</summary>
-        <code id="sha256">8a54534a9c331d73c2d75dd45c3aace32b7c78551905666bd9b1ad3106d60c4b</code>
+        <code id="sha256">a976cbf40cb6d2737bcf374585cebdbca4700d90be54965a6bbfb8bd86d30a54</code>
         <button type="button" class="button secondary compact" data-copy="sha256" data-copy-status="copy-status" hidden>Prüfsumme kopieren</button>
         <span class="copy-message" role="status" id="copy-status"></span>
       </details>

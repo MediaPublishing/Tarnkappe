@@ -134,6 +134,8 @@ impl Weight for RichText {
 pub enum Tab {
     Home,
     Redact,
+    #[cfg(target_os = "macos")]
+    Pdf,
     Files,
     Apps,
     Vault,
@@ -146,6 +148,8 @@ impl Tab {
         match self {
             Tab::Home => "Übersicht",
             Tab::Redact => "Text schwärzen",
+            #[cfg(target_os = "macos")]
+            Tab::Pdf => "PDF schwärzen",
             Tab::Files => "Dateien",
             Tab::Apps => "Apps",
             Tab::Vault => "Zuordnungen",
@@ -165,6 +169,8 @@ pub const TITLEBAR: f32 = 52.0;
 pub struct UiState {
     pub tab: Tab,
     pub redact: crate::redact::Review,
+    #[cfg(target_os = "macos")]
+    pub pdf: crate::pdf_ui::Editor,
     /// Einführung: Schritt 0..1, None = normale Ansicht
     pub demo: Option<usize>,
     pub onboarding: Option<usize>,
@@ -189,6 +195,12 @@ impl UiState {
     pub fn new(sh: &Shared, preview_mode: bool, tab: Tab, onboarding: Option<usize>) -> Self {
         UiState {
             tab,
+            #[cfg(target_os = "macos")]
+            pdf: if preview_mode && tab == Tab::Pdf {
+                std::env::var_os("TARNKAPPE_QA_PDF")
+                    .map(|path|crate::pdf_ui::Editor::preview(path.into(),&sh.settings))
+                    .unwrap_or_default()
+            } else { Default::default() },
             redact: if preview_mode && tab == Tab::Redact { crate::redact::Review::example(sh) } else { Default::default() },
             demo: if preview_mode {
                 std::env::var("TARNKAPPE_QA_DEMO").ok().and_then(|v| v.parse().ok()).filter(|n| *n < 4)
@@ -504,6 +516,12 @@ pub(crate) fn icon_tile(ui: &Ui, center: egui::Pos2, icon: Icon, col: Color32, s
 pub fn draw(ui: &mut Ui, st: &mut UiState, shared: &SharedRef) {
     // Dateien per Drag & Drop
     let dropped: Vec<std::path::PathBuf> = ui.ctx().input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).collect());
+    #[cfg(target_os = "macos")]
+    let dropped = if st.tab == Tab::Pdf && !dropped.is_empty() {
+        let sh = shared.lock().unwrap();
+        if sh.live { st.pdf.drop_files(ui.ctx(), dropped, &sh.settings); }
+        Vec::new()
+    } else { dropped };
     if !dropped.is_empty() {
         if st.onboarding.is_none() {
             st.tab = Tab::Files;
@@ -576,6 +594,8 @@ fn main_view(ui: &mut Ui, st: &mut UiState, sh: &mut Shared, shared: &SharedRef,
                         match st.tab {
                             Tab::Home => home(ui, st, sh, shared),
                             Tab::Redact => crate::redact::draw(ui, st, sh),
+                            #[cfg(target_os = "macos")]
+                            Tab::Pdf => st.pdf.draw(ui, &sh.settings, sh.live),
                             Tab::Files => files_view(ui, st, sh, hovering, shared),
                             Tab::Apps => apps_view(ui, st, sh),
                             Tab::Vault => vault_view(ui, st, sh),
@@ -632,6 +652,8 @@ fn sidebar(ui: &mut Ui, st: &mut UiState, sh: &mut Shared) {
     let items = [
         (Tab::Home, Icon::Shield, Color32::from_rgb(0x30, 0xB0, 0x50), "Übersicht"),
         (Tab::Redact, Icon::Doc, Color32::from_rgb(102, 76, 189), "Text schwärzen"),
+        #[cfg(target_os = "macos")]
+        (Tab::Pdf, Icon::Doc, Color32::from_rgb(196, 55, 70), "PDF schwärzen"),
         (Tab::Files, Icon::Folder, BLUE, "Dateien"),
         (Tab::Apps, Icon::Apps, VIOLET, "Apps"),
         (Tab::Vault, Icon::Key, AMBER, "Zuordnungen"),
@@ -974,10 +996,14 @@ fn files_view(ui: &mut Ui, _st: &mut UiState, sh: &mut Shared, hovering: bool, s
     }
     icon_tile(ui, rect.center() - vec2(0.0, 30.0), Icon::Doc, BLUE, 40.0);
     ui.painter().text(rect.center() + vec2(0.0, 12.0), egui::Align2::CENTER_CENTER, if hovering { "Loslassen" } else { "Dateien oder Ordner hierher ziehen" }, FontId::proportional(15.0), p().text);
-    ui.painter().text(rect.center() + vec2(0.0, 34.0), egui::Align2::CENTER_CENTER, "Word, Excel, PowerPoint, PDF, Text, CSV, E-Mail", FontId::proportional(12.0), p().muted);
+    ui.painter().text(rect.center() + vec2(0.0, 34.0), egui::Align2::CENTER_CENTER, "Word, Excel, PowerPoint, PDF als Text, CSV, E-Mail", FontId::proportional(12.0), p().muted);
     ui.add_space(6.0);
     muted(ui, "Du bekommst eine anonymisierte Kopie zum Hochladen. Ein KI-Ergebnis mit Platzhaltern wird wieder zum Original. Bei Ordnern entsteht ein Ordner mit derselben Struktur.");
 
+    #[cfg(target_os = "macos")]
+    if ui.link("PDF mit Layout behalten oder Scan schwärzen? Zu „PDF schwärzen“").clicked() {
+        _st.tab = Tab::Pdf;
+    }
     section(ui, "Was ersetzt wird");
     group(ui, |ui| {
         let mut scope = if sh.settings.file_only_terms { "terms".to_string() } else { "auto".to_string() };
@@ -1659,7 +1685,7 @@ const FAQ: &[(&str, &str)] = &[
     ("Ich bin Berufsgeheimnisträger (Anwalt, Ärztin, Treuhand). Reicht das?", "Tarnkappe hilft bei der Datenminimierung, ist aber kein Freibrief. Für Berufsgeheimnisse gelten eigene Regeln (z. B. § 203 StGB, Berufsordnungen). Kläre mit deiner Kammer oder deinem Datenschutzbeauftragten, welche KI-Dienste ihr nutzen dürft."),
     ("Darf ich Kundendaten in ChatGPT, Claude oder Gemini einfügen?", "Das hängt von deinem Tarif und den Einstellungen ab. Business- und Team-Tarife bieten meist einen AVV und schließen das Training mit euren Daten aus. Tarnkappe sorgt dafür, dass möglichst wenig Personenbezug das Gerät verlässt, egal welcher Tarif."),
     ("Wo liegen die Zuordnungen und wie lange?", "Nur im Arbeitsspeicher. Sie werden nach der eingestellten Zeit (1 bis 24 Stunden) oder beim Beenden automatisch vergessen. Unter Zuordnungen kannst du sie jederzeit einzeln oder alle löschen."),
-    ("Was erkennt Tarnkappe nicht?", "Bilder und gescannte PDFs (keine Texterkennung), Dateien, die du direkt aus dem Finder in einen Chat ziehst, und Namen ohne Zusammenhang. Für Letztere helfen »Eigene Begriffe« oder die optionale lokale KI."),
+    ("Was erkennt Tarnkappe nicht?", "Bilder und Scans brauchen manuelle Balken unter „PDF schwärzen“. Die Automatik übersieht auch Dateien, die du direkt aus dem Finder in einen Chat ziehst, und Namen ohne Zusammenhang. Für Letztere helfen »Eigene Begriffe« oder die optionale lokale KI."),
     ("Funktioniert es mit Clipboard-Managern?", "Ja. Zwischenstände sind als vorübergehend markiert, damit Maccy, Paste, Raycast, Alfred & Co. sie nicht speichern. Das fertige Ergebnis mit den echten Werten landet normal im Verlauf. Sicheres Einfügen prüft auch Einfügen aus dem Verlauf."),
     ("Wie kommen Updates?", "Tarnkappe fragt einmal am Tag bei GitHub nach, ob es eine neue Version gibt (abschaltbar). Vor der Installation werden Prüfsumme, Apple-Notarisierung und Entwickler geprüft. Die neue Version startet beim nächsten Neustart."),
     ("Wie entferne ich Tarnkappe?", "Tarnkappe beenden, »Beim Anmelden öffnen« ausschalten und die App aus dem Programme-Ordner in den Papierkorb ziehen. Den Ordner ~/Tarnkappe mit deinen Dateien kannst du behalten oder löschen."),
