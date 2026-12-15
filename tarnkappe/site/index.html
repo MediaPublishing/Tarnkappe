@@ -35,7 +35,7 @@
       </nav>
       <div class="header-actions">
         <a class="button secondary compact" href="https://github.com/MediaPublishing/Tarnkappe">Quellcode</a>
-        <a class="button compact" href="https://github.com/MediaPublishing/Tarnkappe/releases/download/v0.2.4/Tarnkappe-0.2.4.dmg" target="_blank" rel="noopener noreferrer">Download</a>
+        <a class="button compact" href="https://github.com/MediaPublishing/Tarnkappe/releases/download/v0.2.5/Tarnkappe-0.2.5.dmg" target="_blank" rel="noopener noreferrer">Download</a>
       </div>
     </div>
   </header>
@@ -46,7 +46,7 @@
       <h1 id="title">Deine Daten bleiben draußen. Die KI hilft trotzdem.</h1>
       <p class="intro">Du willst eine Kundenmail mit ChatGPT beantworten. Tarnkappe ersetzt erkannte Namen und Telefonnummern im Chat durch Platzhalter. Beim Einfügen in Gmail setzt dein Mac die Originale wieder ein.</p>
       <div class="actions">
-        <a class="button" href="https://github.com/MediaPublishing/Tarnkappe/releases/download/v0.2.4/Tarnkappe-0.2.4.dmg" target="_blank" rel="noopener noreferrer">Für Mac herunterladen <span>(v0.2.4 · 10,4 MB)</span></a>
+        <a class="button" href="https://github.com/MediaPublishing/Tarnkappe/releases/download/v0.2.5/Tarnkappe-0.2.5.dmg" target="_blank" rel="noopener noreferrer">Für Mac herunterladen <span>(v0.2.5 · 10,4 MB)</span></a>
         <a class="button secondary" href="#so-gehts">Demo ansehen · 30 Sek.</a>
       </div>
       <ul class="trust" aria-label="System und Sicherheit">
@@ -101,16 +101,16 @@
       <h2 id="features-title">Was Tarnkappe für dich erledigt</h2>
       <article class="feature" id="schwaerzen">
         <div>
-          <h3>Was darf der Empfänger sehen?</h3>
-          <p>Du brauchst eine Antwort von ChatGPT? Platzhalter lassen sich auf deinem Mac wieder einsetzen. Willst du ein Supportticket im Team teilen, kannst du die Kontaktdaten aus der Kopie entfernen.</p>
-          <p>Öffne <strong>Text schwärzen</strong>, prüfe die Vorschau und ergänze bei Bedarf den Projektnamen. Dann kopierst du den bereinigten Klartext.</p>
-          <a href="assets/text-schwaerzen.webp" data-shot="Text schwärzen" class="review-shot">
-            <img src="assets/text-schwaerzen.webp" width="1000" height="700" loading="lazy" alt="Original, geschwärzte Kopie und vier auswählbare Treffer in Tarnkappe">
+          <h3>Eine Ticketnummer, zwei Fundstellen</h3>
+          <p>In einem Supportfall kann schon die Ticketnummer verraten, um wen es geht. Unter <strong>Text schwärzen</strong> erkennt Tarnkappe beschriftete Kennnummern und schlägt auch Wiederholungen vor.</p>
+          <p>Ein Häkchen gilt für beide Stellen. Wählst du es ab, zeigt die Vorschau, wie viele Treffer sichtbar bleiben. Mit <strong>Alle schwärzen</strong> wählst du sie wieder aus.</p>
+          <a href="assets/text-schwaerzen-025.webp" data-shot="Text schwärzen" class="review-shot">
+            <img src="assets/text-schwaerzen-025.webp" width="1000" height="700" loading="lazy" alt="Die Vorschau zeigt die Ticketnummer TK-4821 zweimal geschwärzt und als einen Eintrag in der Trefferliste">
             <span>App-Ansicht vergrößern</span>
           </a>
         </div>
         <fieldset class="compare">
-          <legend>Eine Nachricht, drei Ansichten</legend>
+          <legend>Ein Ticket, drei Ansichten</legend>
           <input type="radio" id="view-original" name="example" checked>
           <label for="view-original">Original</label>
           <input type="radio" id="view-chat" name="example">
@@ -119,22 +119,22 @@
           <label for="view-share">Geschwärzt</label>
           <div class="versions" aria-live="polite">
             <div class="original">
-              <p>Rückfrage zu <mark>Projekt Nordlicht</mark></p>
+              <p>Ticket <mark>TK-4821</mark> zu <mark>Projekt Nordlicht</mark></p>
               <p><mark>Anna Schneider</mark> bittet um Rückruf unter <mark>0171 2345678</mark>.</p>
-              <p>Kontakt: <mark>anna@example.org</mark></p>
-              <p>Wechsle die Ansicht. Im Beispiel ist der Projektname als eigener Begriff hinterlegt.</p>
+              <p>Antwort zu <mark>TK-4821</mark> an <mark>anna@example.org</mark></p>
+              <p>Der Projektname ist als eigener Begriff hinterlegt. Wechsle die Ansicht und achte auf die Ticketnummer.</p>
             </div>
             <div class="chat">
-              <p>Rückfrage zu <mark>[BEGRIFF_1]</mark></p>
+              <p>Ticket TK-4821 zu <mark>[BEGRIFF_1]</mark></p>
               <p><mark>[NAME_1]</mark> bittet um Rückruf unter <mark>[TELEFON_1]</mark>.</p>
-              <p>Kontakt: <mark>[EMAIL_1]</mark></p>
-              <p>Kopiere die Antwort mit den Platzhaltern. Solange die Zuordnungen vorliegen, setzt Tarnkappe beim Einfügen in Mail die Originale ein.</p>
+              <p>Antwort zu TK-4821 an <mark>[EMAIL_1]</mark></p>
+              <p>Die Ticketnummer bleibt im Chat sichtbar. Die zusätzliche Prüfung auf Kennnummern gibt es nur unter „Text schwärzen“.</p>
             </div>
             <div class="share">
-              <p>Rückfrage zu <span aria-label="entfernt" role="img">████</span></p>
+              <p>Ticket <span aria-label="entfernt" role="img">████</span> zu <span aria-label="entfernt" role="img">████</span></p>
               <p><span aria-label="entfernt" role="img">████</span> bittet um Rückruf unter <span aria-label="entfernt" role="img">████</span>.</p>
-              <p>Kontakt: <span aria-label="entfernt" role="img">████</span></p>
-              <p>Die vier markierten Angaben fehlen in der Textkopie. Auch in Mail bleiben die Balken stehen. Prüfe, ob der übrige Text jemanden erkennbar macht.</p>
+              <p>Antwort zu <span aria-label="entfernt" role="img">████</span> an <span aria-label="entfernt" role="img">████</span></p>
+              <p>Die Ticketnummer ist an beiden Stellen entfernt. Auch in Mail bleiben die Balken stehen. Prüfe vor dem Teilen die übrigen Angaben.</p>
             </div>
           </div>
         </fieldset>
@@ -186,9 +186,9 @@
         <h3>So verarbeitet Tarnkappe deine Daten</h3>
         <ul>
           <li><strong>Keine Cloud.</strong> Erkennung und Ersetzung laufen direkt in der App.</li>
-          <li><strong>Zuordnungen im Arbeitsspeicher.</strong> Tarnkappe vergisst sie nach Ablauf der eingestellten Zeit oder beim Beenden.</li>
+          <li><strong>Zuordnungen im Arbeitsspeicher.</strong> Mit „Alle vergessen“ löschst du die Zuordnungen sofort. Sonst verfallen sie nach der eingestellten Zeit oder beim Beenden.</li>
           <li><strong>Kein Tracking.</strong> Die automatische Update-Prüfung bei GitHub überträgt keine Zwischenablageinhalte.</li>
-          <li><strong>Lokale KI bleibt lokal.</strong> Die Verbindung zu Ollama oder LM Studio läuft über 127.0.0.1 auf deinem Mac.</li>
+          <li><strong>Lokale KI bleibt lokal.</strong> Bei pausiertem Schutz gehen neue Kopien aus der Zwischenablage nicht an das lokale Modell.</li>
         </ul>
       </div>
     </section>
@@ -200,7 +200,7 @@
         <li><h3>Keine automatische Texterkennung in Bildern.</h3><p>Scans und Bilder in PDFs markierst du von Hand. Außerhalb der Balken können auch Details und QR-Codes Personen erkennbar machen.</p></li>
         <li><h3>Dateien direkt aus dem Finder.</h3><p>Ziehst du eine Datei aus dem Finder direkt in einen Chat, sieht Tarnkappe sie nicht. Prüfe die bereinigte Kopie und gib nur diese weiter.</p></li>
         <li><h3>Firefox ohne Tab-Erkennung.</h3><p>Firefox und Zen bieten keine Schnittstelle, um den offenen Tab zu erkennen. Nutze dort <kbd>⌃⌥⌘A</kbd> oder stell die Regel für den Browser auf Anonymisieren.</p></li>
-        <li><h3>Regeln übersehen manchmal etwas.</h3><p>Ein Name ohne Anrede oder Kontext kann durchrutschen. Eigene Begriffe oder die lokale KI schließen diese Lücke weitgehend. Lies vor dem Senden kurz drüber.</p></li>
+        <li><h3>Regeln übersehen manchmal etwas.</h3><p>Namen und Kennnummern ohne Beschriftung können durchrutschen. Prüfe die Vorschau und ergänze fehlende Begriffe.</p></li>
         <li><h3>Version 0.2.</h3><p>Wenn etwas hakt, schick Feedback direkt aus der App per E-Mail. Dafür brauchst du kein GitHub-Konto.</p></li>
       </ul>
     </section>
@@ -213,13 +213,13 @@
         <li>App starten. Erlaube den Zugriff auf die Bedienungshilfen, damit Tarnkappe das Einfügen prüfen kann.</li>
       </ol>
       <div class="actions">
-        <a class="button" href="https://github.com/MediaPublishing/Tarnkappe/releases/download/v0.2.4/Tarnkappe-0.2.4.dmg" target="_blank" rel="noopener noreferrer">Tarnkappe 0.2.4 herunterladen (.dmg)</a>
-        <a class="button secondary" href="https://github.com/MediaPublishing/Tarnkappe/releases/tag/v0.2.4" target="_blank" rel="noopener noreferrer">Release-Hinweise</a>
+        <a class="button" href="https://github.com/MediaPublishing/Tarnkappe/releases/download/v0.2.5/Tarnkappe-0.2.5.dmg" target="_blank" rel="noopener noreferrer">Tarnkappe 0.2.5 herunterladen (.dmg)</a>
+        <a class="button secondary" href="https://github.com/MediaPublishing/Tarnkappe/releases/tag/v0.2.5" target="_blank" rel="noopener noreferrer">Release-Hinweise</a>
       </div>
       <p class="release-meta">10,4 MB · Apple Silicon · macOS 12+<br>Mit Apple Developer ID signiert und von Apple notarisiert. Tarnkappe prüft bei GitHub auf neue Versionen und installiert nur verifizierte Updates.</p>
       <details class="checksum">
         <summary>SHA-256-Prüfsumme anzeigen</summary>
-        <code id="sha256">a976cbf40cb6d2737bcf374585cebdbca4700d90be54965a6bbfb8bd86d30a54</code>
+        <code id="sha256">85faa07d76b3ee1eb870c268cbf35e132ce01a2150e7b69cdb73468ae5a09ad6</code>
         <button type="button" class="button secondary compact" data-copy="sha256" data-copy-status="copy-status" hidden>Prüfsumme kopieren</button>
         <span class="copy-message" role="status" id="copy-status"></span>
       </details>

@@ -1,6 +1,6 @@
 # Tarnkappe
 
-[Website](https://tarnkappe.pages.dev/) · [Tarnkappe 0.2.4 herunterladen](https://github.com/MediaPublishing/Tarnkappe/releases/download/v0.2.4/Tarnkappe-0.2.4.dmg)
+[Website](https://tarnkappe.pages.dev/) · [Tarnkappe 0.2.5 herunterladen](https://github.com/MediaPublishing/Tarnkappe/releases/download/v0.2.5/Tarnkappe-0.2.5.dmg)
 
 Mac-App (Rust + egui), die persönliche Daten beim Einfügen in KI-Chats automatisch durch Platzhalter ersetzt und beim Einfügen anderswo wieder die Originalwerte einsetzt. Alles lokal, keine Cloud.
 
